@@ -7,8 +7,8 @@
   'use strict';
 
   const SIZE = 320;
-  const RULE_TOP = 66;
-  const RULE_BOTTOM = 254;
+  const BAND_H = 64;
+  const RULE = 1;
   const WEEK = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 
   /* ---------- colour helpers ---------- */
@@ -456,50 +456,6 @@
     ctx.restore();
   }
 
-  /* ---------- background ---------- */
-
-  let stars = null;
-  function mulberry32(a) {
-    return function () {
-      a |= 0; a = (a + 0x6D2B79F5) | 0;
-      let t = Math.imul(a ^ (a >>> 15), 1 | a);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
-
-  function getStars() {
-    if (stars) return stars;
-    const rnd = mulberry32(20250629);
-    stars = [];
-    for (let i = 0; i < 58; i++) {
-      stars.push({
-        x: rnd() * SIZE,
-        y: rnd() * SIZE,
-        r: 0.35 + rnd() * 0.95,
-        a: 0.18 + rnd() * 0.5,
-        p: rnd() * Math.PI * 2,
-        sp: 0.6 + rnd() * 1.6
-      });
-    }
-    return stars;
-  }
-
-  function drawStars(ctx, s, t) {
-    const list = getStars();
-    ctx.save();
-    for (let i = 0; i < list.length; i++) {
-      const st = list[i];
-      const a = st.a * (0.55 + 0.45 * Math.sin(t * st.sp + st.p));
-      ctx.globalAlpha = Math.max(0.05, a);
-      ctx.fillStyle = s.accent;
-      ctx.beginPath();
-      ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
-  }
-
   /* ---------- layout parts ---------- */
 
   function timeString(date, s) {
@@ -514,7 +470,7 @@
     return s.showSeconds ? hh + ':' + mm + ':' + ss : hh + ':' + mm;
   }
 
-  function drawTime(ctx, s, date, t) {
+  function drawTime(ctx, s, date, centerY) {
     const str = timeString(date, s);
     const baseH = 86 * s.timeScale;
     const isSeg = s.timeStyle === 'segment';
@@ -527,7 +483,7 @@
         m = segMetrics(baseH * k);
         w = segTextWidth(str, m);
       }
-      drawSegText(ctx, str, (SIZE - w) / 2, 164, m, s.fg);
+      drawSegText(ctx, str, (SIZE - w) / 2, centerY, m, s.fg);
       return;
     }
 
@@ -548,20 +504,21 @@
     }
     ctx.restore();
 
-    drawSpaced(ctx, str, SIZE / 2, 166, font, spacing, s.fg);
+    drawSpaced(ctx, str, SIZE / 2, centerY + 2, font, spacing, s.fg);
   }
 
   function drawTopBand(ctx, s) {
-    const cy = 33;
+    const cy = BAND_H / 2;
     const iconSize = 18;
     const gap = 7;
+    const onlyOne = s.showBattery !== s.showSteps;
 
     if (s.showBattery) {
       const m = segMetrics(20);
       const label = Math.round(s.battery) + '%';
       const lw = segTextWidth(label, m);
       const total = iconSize + gap + lw;
-      const left = 80 - total / 2;
+      const left = (onlyOne ? SIZE / 2 : 80) - total / 2;
       drawBatteryIcon(ctx, s, left + iconSize / 2, cy, iconSize);
       drawSegText(ctx, label, left + iconSize + gap, cy, m, s.fg);
     }
@@ -571,81 +528,75 @@
       const label = String(Math.max(0, Math.round(s.steps)));
       const lw = segTextWidth(label, m);
       const total = iconSize + gap + lw;
-      const left = 240 - total / 2;
+      const left = (onlyOne ? SIZE / 2 : 240) - total / 2;
       drawStepsIcon(ctx, s, left + iconSize / 2, cy, iconSize);
       drawSegText(ctx, label, left + iconSize + gap, cy, m, s.fg);
     }
   }
 
   function drawBottomBand(ctx, s, date) {
-    const cy = 288;
+    const cy = SIZE - BAND_H / 2;
+    const onlyOne = s.showDate !== s.showWeek;
 
     if (s.showDate) {
       const m = segMetrics(22);
       const label = String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
       const w = segTextWidth(label, m);
-      drawSegText(ctx, label, 80 - w / 2, cy, m, s.fg);
+      drawSegText(ctx, label, (onlyOne ? SIZE / 2 : 80) - w / 2, cy, m, s.fg);
     }
 
     if (s.showWeek) {
       const label = WEEK[date.getDay()];
-      drawSpaced(ctx, label, 240, cy + 1, '500 19px Consolas, "Courier New", monospace', 3.4, s.fg);
+      drawSpaced(ctx, label, onlyOne ? SIZE / 2 : 240, cy + 1, '500 19px Consolas, "Courier New", monospace', 3.4, s.fg);
     }
   }
 
-  function drawRules(ctx, s) {
-    if (s.divider === 'none') return;
-    const t = s.divider === 'thick' ? 2.6 : 1;
-    ctx.fillRect(0, RULE_TOP - t / 2, SIZE, t);
-    ctx.fillRect(0, RULE_BOTTOM - t / 2, SIZE, t);
-    if (s.showBattery && s.showSteps) {
-      ctx.fillRect(SIZE / 2 - t / 2, 17, t, 32);
-    }
-    if (s.showDate && s.showWeek) {
-      ctx.fillRect(SIZE / 2 - t / 2, RULE_BOTTOM + 16, t, 34);
-    }
-  }
+  // 只有存在内容的横条才会画出来，空着的条带连分隔线一起省略
+  function drawFrame(ctx, s) {
+    const top = s.showBattery || s.showSteps;
+    const bottom = s.showDate || s.showWeek;
 
-  function drawScanlines(ctx) {
-    ctx.save();
-    ctx.fillStyle = 'rgba(0,0,0,0.20)';
-    for (let y = 0; y < SIZE; y += 3) {
-      ctx.fillRect(0, y, SIZE, 1);
+    if (top) {
+      ctx.fillRect(0, BAND_H, SIZE, RULE);
+      if (s.showBattery && s.showSteps) {
+        ctx.fillRect((SIZE - RULE) / 2, 17, RULE, 30);
+      }
     }
-    ctx.restore();
+    if (bottom) {
+      ctx.fillRect(0, SIZE - BAND_H - RULE, SIZE, RULE);
+      if (s.showDate && s.showWeek) {
+        ctx.fillRect((SIZE - RULE) / 2, SIZE - BAND_H + 17, RULE, 30);
+      }
+    }
   }
 
   /* ---------- main ---------- */
 
   function draw(ctx, s, date, t) {
     const now = typeof t === 'number' ? t : 0;
+    const topVisible = s.showBattery || s.showSteps;
+    const bottomVisible = s.showDate || s.showWeek;
+    const topOffset = topVisible ? BAND_H + RULE : 0;
+    const bottomOffset = bottomVisible ? BAND_H + RULE : 0;
+    const centerY = topOffset + (SIZE - topOffset - bottomOffset) / 2;
 
     ctx.save();
     ctx.fillStyle = s.bg;
     ctx.fillRect(0, 0, SIZE, SIZE);
-
-    if (s.showStars) drawStars(ctx, s, now);
-
-    ctx.save();
-    if (s.glow) {
-      ctx.shadowColor = hexToRgba(s.fg, 0.55);
-      ctx.shadowBlur = 7;
-    }
     ctx.fillStyle = s.fg;
 
-    drawRules(ctx, s);
-    drawTopBand(ctx, s);
-    drawBottomBand(ctx, s, date);
+    drawFrame(ctx, s);
+    if (topVisible) drawTopBand(ctx, s);
+    if (bottomVisible) drawBottomBand(ctx, s, date);
 
     if (s.showOrnament && s.ornament !== 'none') {
-      if (s.ornament === 'astro') drawAstronaut(ctx, s, 253, 94, now);
-      else if (s.ornament === 'ring') drawRing(ctx, s, 250, 96, now);
+      // 和生成的 ImageView 一样，装饰贴着时间区域右上角
+      const oy = topOffset + 30;
+      if (s.ornament === 'astro') drawAstronaut(ctx, s, 253, oy, now);
+      else if (s.ornament === 'ring') drawRing(ctx, s, 250, oy, now);
     }
 
-    drawTime(ctx, s, date, now);
-    ctx.restore();
-
-    if (s.scanlines) drawScanlines(ctx);
+    drawTime(ctx, s, date, centerY);
     ctx.restore();
   }
 

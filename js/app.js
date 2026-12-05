@@ -14,16 +14,12 @@
     accent: '#FFFFFF',
     timeStyle: 'segment',
     timeScale: 1,
-    divider: 'thin',
     showBattery: true,
     showSteps: true,
     showDate: true,
     showWeek: true,
     showOrnament: true,
     ornament: 'astro',
-    showStars: false,
-    scanlines: false,
-    glow: false,
     hour24: true,
     showSeconds: false,
     charging: false,
@@ -32,8 +28,7 @@
   };
 
   const STYLE_KEYS = [
-    'bg', 'fg', 'accent', 'timeStyle', 'divider',
-    'showStars', 'scanlines', 'glow', 'ornament', 'showOrnament'
+    'bg', 'fg', 'accent', 'timeStyle', 'ornament', 'showOrnament'
   ];
 
   const PRESETS = [
@@ -41,7 +36,6 @@
       id: 'classic', label: '数码太空人',
       style: {
         bg: '#000000', fg: '#FFFFFF', accent: '#FFFFFF', timeStyle: 'segment',
-        divider: 'thin', showStars: false, scanlines: false, glow: false,
         ornament: 'astro', showOrnament: true
       }
     },
@@ -49,7 +43,6 @@
       id: 'amber', label: '琥珀时刻',
       style: {
         bg: '#0B0704', fg: '#FFB25B', accent: '#FFB25B', timeStyle: 'segment',
-        divider: 'thin', showStars: false, scanlines: false, glow: true,
         ornament: 'ring', showOrnament: true
       }
     },
@@ -57,7 +50,6 @@
       id: 'ocean', label: '深海',
       style: {
         bg: '#02131A', fg: '#7DF2FF', accent: '#7DF2FF', timeStyle: 'segment',
-        divider: 'thin', showStars: true, scanlines: false, glow: true,
         ornament: 'ring', showOrnament: true
       }
     },
@@ -65,7 +57,6 @@
       id: 'crt', label: '绿光',
       style: {
         bg: '#04120A', fg: '#7CFF9B', accent: '#7CFF9B', timeStyle: 'segment',
-        divider: 'thin', showStars: false, scanlines: true, glow: true,
         ornament: 'none', showOrnament: false
       }
     },
@@ -73,7 +64,6 @@
       id: 'paper', label: '纸白',
       style: {
         bg: '#F1ECE1', fg: '#161616', accent: '#161616', timeStyle: 'segment',
-        divider: 'thin', showStars: false, scanlines: false, glow: false,
         ornament: 'none', showOrnament: false
       }
     },
@@ -81,7 +71,6 @@
       id: 'minimal', label: '极简',
       style: {
         bg: '#000000', fg: '#FFFFFF', accent: '#FFFFFF', timeStyle: 'sans',
-        divider: 'none', showStars: false, scanlines: false, glow: false,
         ornament: 'none', showOrnament: false
       }
     }
@@ -112,7 +101,11 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        return Object.assign({}, DEFAULTS, parsed);
+        const merged = Object.assign({}, DEFAULTS);
+        Object.keys(DEFAULTS).forEach(function (key) {
+          if (parsed[key] !== undefined) merged[key] = parsed[key];
+        });
+        return merged;
       }
     } catch (err) { /* ignore */ }
     return Object.assign({}, DEFAULTS);

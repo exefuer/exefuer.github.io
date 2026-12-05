@@ -114,33 +114,6 @@
             <div class="field-head"><span>时间字号</span><span class="field-val" data-out="timeScale">1.00×</span></div>
             <input type="range" min="0.7" max="1.3" step="0.01" data-bind="timeScale">
           </div>
-
-          <div class="field">
-            <div class="field-head"><span>分割线</span></div>
-            <div class="seg" data-seg="divider">
-              <button type="button" data-value="thin">细线</button>
-              <button type="button" data-value="thick">粗线</button>
-              <button type="button" data-value="none">无</button>
-            </div>
-          </div>
-
-          <div class="switch-list">
-            <label class="switch-row">
-              <span class="switch-label">星空背景</span>
-              <input type="checkbox" data-bind="showStars">
-              <span class="switch-track"><span class="switch-knob"></span></span>
-            </label>
-            <label class="switch-row">
-              <span class="switch-label">扫描线</span>
-              <input type="checkbox" data-bind="scanlines">
-              <span class="switch-track"><span class="switch-knob"></span></span>
-            </label>
-            <label class="switch-row">
-              <span class="switch-label">发光描边</span>
-              <input type="checkbox" data-bind="glow">
-              <span class="switch-track"><span class="switch-knob"></span></span>
-            </label>
-          </div>
         </section>
 
         <section class="group">
@@ -186,7 +159,7 @@
 
         <footer class="panel-foot">
           <button class="btn btn-ghost btn-block" id="btn-reset" type="button">恢复默认</button>
-          <p class="foot-note">设计保存在本地浏览器 · 参考 Lunch 表盘文档</p>
+          <p class="foot-note">设计保存在本地浏览器 · 导出的代码记得改包名</p>
         </footer>
 
       </div>
@@ -254,7 +227,9 @@
       <pre class="code-body"><code id="code-body"></code></pre>
     </div>
     <footer class="modal-foot">
-      文件结构参考仓库 <code>watchface-example</code>，包名按自己的项目替换即可。
+      <span class="pkg-warn">包名必改</span>
+      生成代码里的 <code>com.dudu.watchface.mine</code> 要换成你自己工程的包名，并同步改
+      <code>watchface_config.xml</code> 的 <code>watchface</code> 属性，否则 Lunch 找不到表盘。
     </footer>
   </div>
 </div>
