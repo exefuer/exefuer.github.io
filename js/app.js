@@ -28,7 +28,8 @@
   };
 
   const STYLE_KEYS = [
-    'bg', 'fg', 'accent', 'timeStyle', 'ornament', 'showOrnament'
+    'bg', 'fg', 'accent', 'timeStyle', 'ornament', 'showOrnament',
+    'showBattery', 'showSteps', 'showDate', 'showWeek'
   ];
 
   const PRESETS = [
@@ -36,42 +37,48 @@
       id: 'classic', label: '数码太空人',
       style: {
         bg: '#000000', fg: '#FFFFFF', accent: '#FFFFFF', timeStyle: 'segment',
-        ornament: 'astro', showOrnament: true
+        ornament: 'astro', showOrnament: true,
+        showBattery: true, showSteps: true, showDate: true, showWeek: true
       }
     },
     {
       id: 'amber', label: '琥珀时刻',
       style: {
         bg: '#0B0704', fg: '#FFB25B', accent: '#FFB25B', timeStyle: 'segment',
-        ornament: 'ring', showOrnament: true
+        ornament: 'ring', showOrnament: true,
+        showBattery: true, showSteps: true, showDate: true, showWeek: true
       }
     },
     {
       id: 'ocean', label: '深海',
       style: {
         bg: '#02131A', fg: '#7DF2FF', accent: '#7DF2FF', timeStyle: 'segment',
-        ornament: 'ring', showOrnament: true
+        ornament: 'ring', showOrnament: true,
+        showBattery: true, showSteps: true, showDate: true, showWeek: true
       }
     },
     {
       id: 'crt', label: '绿光',
       style: {
         bg: '#04120A', fg: '#7CFF9B', accent: '#7CFF9B', timeStyle: 'segment',
-        ornament: 'none', showOrnament: false
+        ornament: 'none', showOrnament: false,
+        showBattery: true, showSteps: true, showDate: true, showWeek: true
       }
     },
     {
       id: 'paper', label: '纸白',
       style: {
         bg: '#F1ECE1', fg: '#161616', accent: '#161616', timeStyle: 'segment',
-        ornament: 'none', showOrnament: false
+        ornament: 'none', showOrnament: false,
+        showBattery: true, showSteps: true, showDate: true, showWeek: true
       }
     },
     {
       id: 'minimal', label: '极简',
       style: {
         bg: '#000000', fg: '#FFFFFF', accent: '#FFFFFF', timeStyle: 'sans',
-        ornament: 'none', showOrnament: false
+        ornament: 'none', showOrnament: false,
+        showBattery: false, showSteps: false, showDate: false, showWeek: false
       }
     }
   ];
