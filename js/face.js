@@ -1,28 +1,33 @@
 /* ============================================================
-   Lunch 表盘工坊 - watch face renderer
-   320 × 320 design space, pure canvas, no dependencies.
+   Lunch 表盘工坊 - canvas renderer
+   320 × 320 design space, free-positioned widgets.
    ============================================================ */
 
 (function (global) {
   'use strict';
 
   const SIZE = 320;
-  const BAND_H = 64;
-  const RULE = 1;
   const WEEK = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 
-  /* ---------- colour helpers ---------- */
+  const STACKS = {
+    mono: '"SFMono-Regular", Consolas, "Courier New", monospace',
+    sans: '"Segoe UI", "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif',
+    serif: 'Georgia, "Times New Roman", "Songti SC", serif'
+  };
+
+  const TEXT_TYPES = ['time', 'battery', 'steps', 'date', 'week', 'text'];
+
+  /* ---------- colour ---------- */
 
   function hexToRgba(hex, alpha) {
     if (!hex || hex[0] !== '#') return 'rgba(255,255,255,' + alpha + ')';
     let h = hex.slice(1);
     if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
     const n = parseInt(h, 16);
-    const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
-    return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
+    return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + alpha + ')';
   }
 
-  /* ---------- seven segment primitives ---------- */
+  /* ---------- seven segment ---------- */
 
   function horizSeg(ctx, x0, x1, cy, t) {
     const b = t / 2;
@@ -51,28 +56,12 @@
   }
 
   const SEGMENTS = {
-    '0': 'abcdef',
-    '1': 'bc',
-    '2': 'abged',
-    '3': 'abgcd',
-    '4': 'fgbc',
-    '5': 'afgcd',
-    '6': 'afgecd',
-    '7': 'abc',
-    '8': 'abcdefg',
-    '9': 'abcdfg'
+    '0': 'abcdef', '1': 'bc', '2': 'abged', '3': 'abgcd', '4': 'fgbc',
+    '5': 'afgcd', '6': 'afgecd', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg'
   };
 
   function segMetrics(h) {
-    return {
-      h: h,
-      w: h * 0.64,
-      t: h * 0.115,
-      gap: h * 0.055,
-      colon: h * 0.17,
-      dash: h * 0.27,
-      percent: h * 0.34
-    };
+    return { h: h, w: h * 0.64, t: h * 0.115, gap: h * 0.055, colon: h * 0.17, dash: h * 0.27, percent: h * 0.34 };
   }
 
   function drawDigit(ctx, ch, x, y, m) {
@@ -85,7 +74,6 @@
     const xR = x + w - t / 2;
     const yT = y + t / 2;
     const yB = y + h - t / 2;
-
     const hx0 = xL + g;
     const hx1 = xR - g;
 
@@ -102,21 +90,6 @@
     if (on.indexOf('b') >= 0) vertSeg(ctx, xR, topA, topB, t);
     if (on.indexOf('e') >= 0) vertSeg(ctx, xL, botA, botB, t);
     if (on.indexOf('c') >= 0) vertSeg(ctx, xR, botA, botB, t);
-  }
-
-  function roundRect(ctx, x, y, w, h, r) {
-    const rr = Math.min(r, w / 2, h / 2);
-    ctx.beginPath();
-    ctx.moveTo(x + rr, y);
-    ctx.lineTo(x + w - rr, y);
-    ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
-    ctx.lineTo(x + w, y + h - rr);
-    ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
-    ctx.lineTo(x + rr, y + h);
-    ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
-    ctx.lineTo(x, y + rr);
-    ctx.quadraticCurveTo(x, y, x + rr, y);
-    ctx.closePath();
   }
 
   function drawColon(ctx, cx, cy, m) {
@@ -137,16 +110,9 @@
     ctx.save();
     ctx.strokeStyle = ctx.fillStyle;
     ctx.lineWidth = lw;
-    ctx.beginPath();
-    ctx.arc(cx, cy - dy, r, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(cx, cy + dy, r, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(cx + r, cy - dy * 1.7);
-    ctx.lineTo(cx - r, cy + dy * 1.7);
-    ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy - dy, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy + dy, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + r, cy - dy * 1.7); ctx.lineTo(cx - r, cy + dy * 1.7); ctx.stroke();
     ctx.restore();
   }
 
@@ -163,14 +129,16 @@
     return w;
   }
 
-  function drawSegText(ctx, str, left, centerY, m, color) {
+  // top-left anchored
+  function drawSegText(ctx, str, left, top, m, color) {
     ctx.save();
     ctx.fillStyle = color;
     let x = left;
+    const centerY = top + m.h / 2;
     for (let i = 0; i < str.length; i++) {
       const ch = str[i];
       if (ch >= '0' && ch <= '9') {
-        drawDigit(ctx, ch, x, centerY - m.h / 2, m);
+        drawDigit(ctx, ch, x, top, m);
         x += m.w + m.gap;
       } else if (ch === ':') {
         drawColon(ctx, x + m.colon / 2, centerY, m);
@@ -186,28 +154,100 @@
     ctx.restore();
   }
 
-  function drawSpaced(ctx, str, cx, cy, font, spacing, color) {
+  /* ---------- text ---------- */
+
+  function fontString(w) {
+    const weight = w.weight || 400;
+    const stack = STACKS[w.font] || STACKS.sans;
+    return weight + ' ' + w.size + 'px ' + stack;
+  }
+
+  function textWidth(ctx, text, w) {
     ctx.save();
-    ctx.font = font;
+    ctx.font = fontString(w);
+    let width = 0;
+    const chars = Array.from(text);
+    for (let i = 0; i < chars.length; i++) width += ctx.measureText(chars[i]).width;
+    width += (w.tracking || 0) * Math.max(0, chars.length - 1);
+    ctx.restore();
+    return width;
+  }
+
+  function drawText(ctx, text, x, top, w, color) {
+    ctx.save();
+    ctx.font = fontString(w);
     ctx.fillStyle = color;
-    ctx.textBaseline = 'middle';
-    ctx.textAlign = 'left';
-    const chars = Array.from(str);
-    const widths = chars.map(function (c) { return ctx.measureText(c).width; });
-    let total = 0;
-    widths.forEach(function (w) { total += w; });
-    total += spacing * (chars.length - 1);
-    let x = cx - total / 2;
+    ctx.textBaseline = 'top';
+    let cx = x;
+    const chars = Array.from(text);
     for (let i = 0; i < chars.length; i++) {
-      ctx.fillText(chars[i], x, cy);
-      x += widths[i] + spacing;
+      ctx.fillText(chars[i], cx, top);
+      cx += ctx.measureText(chars[i]).width + (w.tracking || 0);
     }
     ctx.restore();
   }
 
-  /* ---------- icons ---------- */
+  /* ---------- content ---------- */
 
-  function drawBatteryIcon(ctx, s, cx, cy, size) {
+  function pad2(n) { return n < 10 ? '0' + n : String(n); }
+
+  function timeString(date, state) {
+    let h = date.getHours();
+    if (!state.hour24) {
+      h = h % 12;
+      if (h === 0) h = 12;
+    }
+    const hh = state.hour24 ? pad2(h) : String(h);
+    let s = hh + ':' + pad2(date.getMinutes());
+    if (state.showSeconds) s += ':' + pad2(date.getSeconds());
+    return s;
+  }
+
+  function textOf(w, state, date) {
+    switch (w.type) {
+      case 'time': return timeString(date, state);
+      case 'battery': return Math.round(state.battery) + '%';
+      case 'steps': return String(Math.max(0, Math.round(state.steps)));
+      case 'date': return pad2(date.getMonth() + 1) + '-' + pad2(date.getDate());
+      case 'week': return WEEK[date.getDay()];
+      case 'text': return w.text || '';
+      default: return '';
+    }
+  }
+
+  /* ---------- measurement ---------- */
+
+  function measure(ctx, w, state, date) {
+    if (w.type === 'line') return { w: Math.max(1, w.length), h: Math.max(1, w.size) };
+    if (w.type === 'batteryIcon' || w.type === 'stepsIcon' || w.type === 'ornament') {
+      return { w: w.size, h: w.size };
+    }
+    const text = textOf(w, state, date);
+    if (w.font === 'segment') {
+      const m = segMetrics(w.size);
+      return { w: segTextWidth(text, m), h: m.h };
+    }
+    return { w: textWidth(ctx, text, w), h: w.size * 1.02 };
+  }
+
+  /* ---------- glyphs ---------- */
+
+  function roundRect(ctx, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.lineTo(x + w - rr, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+    ctx.lineTo(x + w, y + h - rr);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+    ctx.lineTo(x + rr, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+    ctx.lineTo(x, y + rr);
+    ctx.quadraticCurveTo(x, y, x + rr, y);
+    ctx.closePath();
+  }
+
+  function drawBatteryGlyph(ctx, color, bg, level, charging, cx, cy, size) {
     const h = size * 0.62;
     const w = size * 1.28;
     const lw = Math.max(1.1, size * 0.075);
@@ -218,34 +258,31 @@
     const y = cy - h / 2;
 
     ctx.save();
-    ctx.strokeStyle = s.accent;
-    ctx.fillStyle = s.accent;
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
     ctx.lineWidth = lw;
 
     roundRect(ctx, x + lw / 2, y + lw / 2, w - lw, h - lw, h * 0.32);
     ctx.stroke();
 
-    // level
     const inset = lw + 1.3;
     const innerW = w - inset * 2;
-    const pct = Math.max(0, Math.min(1, s.battery / 100));
-    const level = innerW * pct;
-    if (level > 0.5) {
-      roundRect(ctx, x + inset, y + inset, level, h - inset * 2, Math.min(2.2, (h - inset * 2) / 2));
+    const pct = Math.max(0, Math.min(1, level / 100));
+    const fillW = innerW * pct;
+    if (fillW > 0.5) {
+      roundRect(ctx, x + inset, y + inset, fillW, h - inset * 2, Math.min(2.2, (h - inset * 2) / 2));
       ctx.fill();
     }
 
-    // terminal cap
     roundRect(ctx, x + w + gap, cy - h * 0.19, capW, h * 0.38, capW * 0.45);
     ctx.fill();
 
-    if (s.charging) {
+    if (charging) {
       const bx = x + w * 0.5;
       const by = y - h * 0.26;
       const bh = h * 1.52;
       const bw = bh * 0.5;
-      ctx.save();
-      ctx.fillStyle = s.bg;
+      ctx.fillStyle = bg;
       ctx.beginPath();
       ctx.moveTo(bx + bw * 0.14, by);
       ctx.lineTo(bx + bw * 0.7, by);
@@ -256,156 +293,27 @@
       ctx.lineTo(bx + bw * 0.02, by + bh * 0.57);
       ctx.closePath();
       ctx.fill();
-      ctx.restore();
     }
     ctx.restore();
   }
 
-  function drawStepsIcon(ctx, s, cx, cy, size) {
+  function drawStepsGlyph(ctx, color, cx, cy, size) {
     const u = size / 20;
     ctx.save();
     ctx.translate(cx - size / 2, cy - size / 2);
     ctx.scale(u, u);
-    ctx.strokeStyle = s.accent;
-    ctx.fillStyle = s.accent;
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
     ctx.lineWidth = 2.9;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    // head
-    ctx.beginPath();
-    ctx.arc(11.7, 3.2, 2.9, 0, Math.PI * 2);
-    ctx.fill();
-
-    // torso
-    ctx.beginPath();
-    ctx.moveTo(11.2, 6.4);
-    ctx.lineTo(9.9, 11.9);
-    ctx.stroke();
-
-    // arms
-    ctx.beginPath();
-    ctx.moveTo(11.2, 7.5);
-    ctx.lineTo(15.8, 8.8);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(11.2, 7.9);
-    ctx.lineTo(6.2, 9.4);
-    ctx.stroke();
-
-    // legs
-    ctx.beginPath();
-    ctx.moveTo(9.9, 11.9);
-    ctx.lineTo(13.6, 14.1);
-    ctx.lineTo(14.6, 17.7);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(9.9, 11.9);
-    ctx.lineTo(6.1, 13.5);
-    ctx.lineTo(4.5, 17.5);
-    ctx.stroke();
-
-    ctx.restore();
-  }
-
-  /* ---------- ornament ---------- */
-
-  function drawAstronaut(ctx, s, x, y, t) {
-    const accent = s.accent;
-    const bg = s.bg;
-
-    ctx.save();
-    ctx.translate(x, y + Math.sin(t * 1.25) * 1.7);
-    ctx.rotate(Math.sin(t * 0.55) * 0.045);
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-
-    // orbit
-    ctx.save();
-    ctx.rotate(-0.3);
-    ctx.strokeStyle = hexToRgba(accent, 0.26);
-    ctx.lineWidth = 1;
-    ctx.setLineDash([2, 5]);
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 36, 13, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-
-    // sparkles
-    ctx.fillStyle = hexToRgba(accent, 0.75);
-    drawSparkle(ctx, -31, -14, 2.6, 0.7 + 0.3 * Math.sin(t * 1.7));
-    drawSparkle(ctx, 27, 13, 1.8, 0.6 + 0.4 * Math.sin(t * 2.1 + 1));
-    drawSparkle(ctx, -17, 18, 1.5, 0.55 + 0.45 * Math.sin(t * 1.4 + 2));
-
-    // backpack
-    ctx.strokeStyle = accent;
-    ctx.lineWidth = 1.4;
-    roundRect(ctx, -10, 1.5, 4.6, 10, 1.6);
-    ctx.stroke();
-
-    // body
-    roundRect(ctx, -6.2, 2, 12.4, 10.8, 3.6);
-    ctx.fillStyle = bg;
-    ctx.fill();
-    ctx.stroke();
-
-    // arms
-    ctx.beginPath();
-    ctx.moveTo(-6, 5.4);
-    ctx.lineTo(-10.8, 9.2);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(6, 5.4);
-    ctx.lineTo(9.8, 8.6);
-    ctx.stroke();
-
-    // legs
-    ctx.beginPath();
-    ctx.moveTo(-2.6, 12.8);
-    ctx.lineTo(-4.2, 16.4);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(2.6, 12.8);
-    ctx.lineTo(4.2, 16.4);
-    ctx.stroke();
-
-    // helmet
-    ctx.beginPath();
-    ctx.arc(0, -4.6, 9.4, 0, Math.PI * 2);
-    ctx.fillStyle = accent;
-    ctx.fill();
-
-    // visor
-    ctx.beginPath();
-    ctx.arc(1.5, -5.8, 6.1, 0, Math.PI * 2);
-    ctx.fillStyle = bg;
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.arc(1.5, -5.8, 6.1, 3.5, 5.5);
-    ctx.strokeStyle = hexToRgba(accent, 0.8);
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-
-    // visor highlight
-    ctx.beginPath();
-    ctx.arc(0.2, -8.2, 1.5, Math.PI * 0.9, Math.PI * 1.6);
-    ctx.strokeStyle = hexToRgba(accent, 0.95);
-    ctx.lineWidth = 1.1;
-    ctx.stroke();
-
-    // antenna
-    ctx.beginPath();
-    ctx.moveTo(3.4, -13.4);
-    ctx.lineTo(4.4, -16.6);
-    ctx.strokeStyle = accent;
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(4.6, -17.2, 1.1, 0, Math.PI * 2);
-    ctx.fillStyle = accent;
-    ctx.fill();
-
+    ctx.beginPath(); ctx.arc(11.7, 3.2, 2.9, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(11.2, 6.4); ctx.lineTo(9.9, 11.9); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(11.2, 7.5); ctx.lineTo(15.8, 8.8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(11.2, 7.9); ctx.lineTo(6.2, 9.4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(9.9, 11.9); ctx.lineTo(13.6, 14.1); ctx.lineTo(14.6, 17.7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(9.9, 11.9); ctx.lineTo(6.1, 13.5); ctx.lineTo(4.5, 17.5); ctx.stroke();
     ctx.restore();
   }
 
@@ -426,184 +334,198 @@
     ctx.restore();
   }
 
-  function drawRing(ctx, s, x, y, t) {
-    const accent = s.accent;
+  // drawn in a 60 × 60 box centered on origin
+  function drawAstroArt(ctx, color, bg, t) {
     ctx.save();
-    ctx.translate(x, y + Math.sin(t * 0.9) * 1.4);
-    ctx.rotate(-0.26);
+    ctx.rotate(Math.sin(t * 0.55) * 0.045);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
 
-    ctx.strokeStyle = hexToRgba(accent, 0.5);
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 23, 7.5, 0, 0, Math.PI * 2);
+    ctx.save();
+    ctx.rotate(-0.3);
+    ctx.strokeStyle = hexToRgba(color, 0.26);
+    ctx.lineWidth = 1;
+    ctx.setLineDash([2, 5]);
+    ctx.beginPath(); ctx.ellipse(0, 0, 29, 10, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = hexToRgba(color, 0.75);
+    drawSparkle(ctx, -26, -11, 2.2, 0.8);
+    drawSparkle(ctx, 24, 11, 1.6, 0.7);
+    drawSparkle(ctx, -14, 15, 1.3, 0.6);
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.3;
+    roundRect(ctx, -9, 2, 4.2, 9, 1.5); ctx.stroke();
+
+    roundRect(ctx, -5.6, 2.4, 11.2, 9.6, 3.2);
+    ctx.fillStyle = bg; ctx.fill();
     ctx.stroke();
 
-    ctx.beginPath();
-    ctx.arc(0, 0, 7.4, 0, Math.PI * 2);
-    ctx.fillStyle = accent;
-    ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-5.6, 5); ctx.lineTo(-9.6, 8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(5.6, 5); ctx.lineTo(9, 7.6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-2.4, 12); ctx.lineTo(-3.8, 15); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(2.4, 12); ctx.lineTo(3.8, 15); ctx.stroke();
 
-    ctx.strokeStyle = hexToRgba(s.bg, 0.55);
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 23, 7.5, 0, 0.15, Math.PI - 0.15);
-    ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, -3.8, 8.4, 0, Math.PI * 2);
+    ctx.fillStyle = color; ctx.fill();
 
-    ctx.beginPath();
-    ctx.arc(19, -3.6, 1.9, 0, Math.PI * 2);
-    ctx.fillStyle = hexToRgba(accent, 0.9);
-    ctx.fill();
+    ctx.beginPath(); ctx.arc(1.3, -5, 5.4, 0, Math.PI * 2);
+    ctx.fillStyle = bg; ctx.fill();
+
+    ctx.beginPath(); ctx.arc(1.3, -5, 5.4, 3.5, 5.5);
+    ctx.strokeStyle = hexToRgba(color, 0.8); ctx.lineWidth = 1.1; ctx.stroke();
+
+    ctx.beginPath(); ctx.arc(0.2, -7.2, 1.3, Math.PI * 0.9, Math.PI * 1.6);
+    ctx.strokeStyle = hexToRgba(color, 0.95); ctx.lineWidth = 1; ctx.stroke();
+
+    ctx.beginPath(); ctx.moveTo(3, -11.8); ctx.lineTo(3.9, -14.6);
+    ctx.strokeStyle = color; ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.beginPath(); ctx.arc(4.1, -15.2, 1, 0, Math.PI * 2);
+    ctx.fillStyle = color; ctx.fill();
+
     ctx.restore();
   }
 
-  /* ---------- layout parts ---------- */
+  function drawRingArt(ctx, color, bg, t) {
+    ctx.save();
+    ctx.rotate(-0.26);
+    ctx.strokeStyle = hexToRgba(color, 0.55);
+    ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.ellipse(0, 0, 20, 6.6, 0, 0, Math.PI * 2); ctx.stroke();
 
-  function timeString(date, s) {
-    let h = date.getHours();
-    if (!s.hour24) {
-      h = h % 12;
-      if (h === 0) h = 12;
-    }
-    const hh = s.hour24 ? String(h).padStart(2, '0') : String(h);
-    const mm = String(date.getMinutes()).padStart(2, '0');
-    const ss = String(date.getSeconds()).padStart(2, '0');
-    return s.showSeconds ? hh + ':' + mm + ':' + ss : hh + ':' + mm;
+    ctx.beginPath(); ctx.arc(0, 0, 6.6, 0, Math.PI * 2);
+    ctx.fillStyle = color; ctx.fill();
+
+    ctx.strokeStyle = hexToRgba(bg, 0.55);
+    ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.ellipse(0, 0, 20, 6.6, 0, 0.15, Math.PI - 0.15); ctx.stroke();
+
+    ctx.beginPath(); ctx.arc(16.6, -3.1, 1.7, 0, Math.PI * 2);
+    ctx.fillStyle = hexToRgba(color, 0.9); ctx.fill();
+    ctx.restore();
   }
 
-  function drawTime(ctx, s, date, centerY) {
-    const str = timeString(date, s);
-    const baseH = 86 * s.timeScale;
-    const isSeg = s.timeStyle === 'segment';
+  /* ---------- background ---------- */
 
-    if (isSeg) {
-      let m = segMetrics(baseH);
-      let w = segTextWidth(str, m);
-      if (w > 292) {
-        const k = 292 / w;
-        m = segMetrics(baseH * k);
-        w = segTextWidth(str, m);
+  const imageCache = new Map();
+
+  function getImage(src) {
+    let img = imageCache.get(src);
+    if (!img) {
+      img = new Image();
+      img.src = src;
+      imageCache.set(src, img);
+    }
+    return img;
+  }
+
+  function drawCover(ctx, img, x, y, w, h) {
+    const iw = img.naturalWidth || img.width;
+    const ih = img.naturalHeight || img.height;
+    const scale = Math.max(w / iw, h / ih);
+    const dw = iw * scale;
+    const dh = ih * scale;
+    ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+  }
+
+  function drawBackground(ctx, state) {
+    const bg = state.bg || { type: 'solid', color: '#000000' };
+    if (bg.type === 'image' && bg.image) {
+      const img = getImage(bg.image);
+      if (img.complete && img.naturalWidth) {
+        drawCover(ctx, img, 0, 0, SIZE, SIZE);
+        return;
       }
-      drawSegText(ctx, str, (SIZE - w) / 2, centerY, m, s.fg);
+      ctx.fillStyle = bg.color || '#000000';
+      ctx.fillRect(0, 0, SIZE, SIZE);
+      return;
+    }
+    if (bg.type === 'gradient') {
+      const a = (bg.angle || 0) * Math.PI / 180;
+      const r = SIZE / 2;
+      const dx = Math.cos(a) * r;
+      const dy = Math.sin(a) * r;
+      const g = ctx.createLinearGradient(SIZE / 2 - dx, SIZE / 2 - dy, SIZE / 2 + dx, SIZE / 2 + dy);
+      g.addColorStop(0, bg.color || '#000000');
+      g.addColorStop(1, bg.color2 || '#111111');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, SIZE, SIZE);
+      return;
+    }
+    ctx.fillStyle = (bg && bg.color) || '#000000';
+    ctx.fillRect(0, 0, SIZE, SIZE);
+  }
+
+  /* ---------- widgets ---------- */
+
+  function baseColor(w, state) {
+    return w.color || state.fg;
+  }
+
+  function drawWidget(ctx, w, state, date, now) {
+    const color = baseColor(w, state);
+    const bgSolid = (state.bg && state.bg.color) || '#000000';
+
+    if (w.type === 'line') {
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.fillRect(w.x, w.y, Math.max(1, w.length), Math.max(1, w.size));
+      ctx.restore();
       return;
     }
 
-    const mono = '600 ___px "SFMono-Regular", Consolas, "Courier New", monospace';
-    const sans = '300 ___px "Segoe UI", "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif';
-    let size = baseH * (s.timeStyle === 'mono' ? 0.95 : 0.88);
-    const spacing = s.timeStyle === 'mono' ? 0 : size * 0.02;
-    let font = (s.timeStyle === 'mono' ? mono : sans).replace('___', Math.round(size));
+    if (w.type === 'batteryIcon') {
+      drawBatteryGlyph(ctx, color, bgSolid, state.battery, state.charging, w.x + w.size / 2, w.y + w.size / 2, w.size);
+      return;
+    }
 
+    if (w.type === 'stepsIcon') {
+      drawStepsGlyph(ctx, color, w.x + w.size / 2, w.y + w.size / 2, w.size);
+      return;
+    }
+
+    if (w.type === 'ornament') {
+      ctx.save();
+      ctx.translate(w.x + w.size / 2, w.y + w.size / 2);
+      const k = w.size / 60;
+      ctx.scale(k, k);
+      if (w.variant === 'ring') drawRingArt(ctx, color, bgSolid, now);
+      else drawAstroArt(ctx, color, bgSolid, now);
+      ctx.restore();
+      return;
+    }
+
+    const text = textOf(w, state, date);
+    if (!text) return;
+    if (w.font === 'segment') {
+      drawSegText(ctx, text, w.x, w.y, segMetrics(w.size), color);
+    } else {
+      drawText(ctx, text, w.x, w.y, w, color);
+    }
+  }
+
+  function draw(ctx, state, date, now) {
     ctx.save();
-    ctx.font = font;
-    let w = ctx.measureText(str).width + spacing * (str.length - 1);
-    if (w > 296) {
-      size = size * (296 / w);
-      font = (s.timeStyle === 'mono' ? mono : sans).replace('___', Math.round(size));
-      ctx.font = font;
-      w = ctx.measureText(str).width + spacing * (str.length - 1);
+    drawBackground(ctx, state);
+    const widgets = state.widgets || [];
+    for (let i = 0; i < widgets.length; i++) {
+      drawWidget(ctx, widgets[i], state, date, now || 0);
     }
-    ctx.restore();
-
-    drawSpaced(ctx, str, SIZE / 2, centerY + 2, font, spacing, s.fg);
-  }
-
-  function drawTopBand(ctx, s) {
-    const cy = BAND_H / 2;
-    const iconSize = 18;
-    const gap = 7;
-    const onlyOne = s.showBattery !== s.showSteps;
-
-    if (s.showBattery) {
-      const m = segMetrics(20);
-      const label = Math.round(s.battery) + '%';
-      const lw = segTextWidth(label, m);
-      const total = iconSize + gap + lw;
-      const left = (onlyOne ? SIZE / 2 : 80) - total / 2;
-      drawBatteryIcon(ctx, s, left + iconSize / 2, cy, iconSize);
-      drawSegText(ctx, label, left + iconSize + gap, cy, m, s.fg);
-    }
-
-    if (s.showSteps) {
-      const m = segMetrics(20);
-      const label = String(Math.max(0, Math.round(s.steps)));
-      const lw = segTextWidth(label, m);
-      const total = iconSize + gap + lw;
-      const left = (onlyOne ? SIZE / 2 : 240) - total / 2;
-      drawStepsIcon(ctx, s, left + iconSize / 2, cy, iconSize);
-      drawSegText(ctx, label, left + iconSize + gap, cy, m, s.fg);
-    }
-  }
-
-  function drawBottomBand(ctx, s, date) {
-    const cy = SIZE - BAND_H / 2;
-    const onlyOne = s.showDate !== s.showWeek;
-
-    if (s.showDate) {
-      const m = segMetrics(22);
-      const label = String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
-      const w = segTextWidth(label, m);
-      drawSegText(ctx, label, (onlyOne ? SIZE / 2 : 80) - w / 2, cy, m, s.fg);
-    }
-
-    if (s.showWeek) {
-      const label = WEEK[date.getDay()];
-      drawSpaced(ctx, label, onlyOne ? SIZE / 2 : 240, cy + 1, '500 19px Consolas, "Courier New", monospace', 3.4, s.fg);
-    }
-  }
-
-  // 只有存在内容的横条才会画出来，空着的条带连分隔线一起省略
-  function drawFrame(ctx, s) {
-    const top = s.showBattery || s.showSteps;
-    const bottom = s.showDate || s.showWeek;
-
-    if (top) {
-      ctx.fillRect(0, BAND_H, SIZE, RULE);
-      if (s.showBattery && s.showSteps) {
-        ctx.fillRect((SIZE - RULE) / 2, 17, RULE, 30);
-      }
-    }
-    if (bottom) {
-      ctx.fillRect(0, SIZE - BAND_H - RULE, SIZE, RULE);
-      if (s.showDate && s.showWeek) {
-        ctx.fillRect((SIZE - RULE) / 2, SIZE - BAND_H + 17, RULE, 30);
-      }
-    }
-  }
-
-  /* ---------- main ---------- */
-
-  function draw(ctx, s, date, t) {
-    const now = typeof t === 'number' ? t : 0;
-    const topVisible = s.showBattery || s.showSteps;
-    const bottomVisible = s.showDate || s.showWeek;
-    const topOffset = topVisible ? BAND_H + RULE : 0;
-    const bottomOffset = bottomVisible ? BAND_H + RULE : 0;
-    const centerY = topOffset + (SIZE - topOffset - bottomOffset) / 2;
-
-    ctx.save();
-    ctx.fillStyle = s.bg;
-    ctx.fillRect(0, 0, SIZE, SIZE);
-    ctx.fillStyle = s.fg;
-
-    drawFrame(ctx, s);
-    if (topVisible) drawTopBand(ctx, s);
-    if (bottomVisible) drawBottomBand(ctx, s, date);
-
-    if (s.showOrnament && s.ornament !== 'none') {
-      // 和生成的 ImageView 一样，装饰贴着时间区域右上角
-      const oy = topOffset + 30;
-      if (s.ornament === 'astro') drawAstronaut(ctx, s, 253, oy, now);
-      else if (s.ornament === 'ring') drawRing(ctx, s, 250, oy, now);
-    }
-
-    drawTime(ctx, s, date, centerY);
     ctx.restore();
   }
 
   global.LunchFace = {
     SIZE: SIZE,
+    TEXT_TYPES: TEXT_TYPES,
     draw: draw,
-    timeString: timeString
+    measure: measure,
+    textOf: textOf,
+    timeString: timeString,
+    drawBackground: drawBackground,
+    fontString: fontString,
+    drawSegText: drawSegText,
+    segMetrics: segMetrics
   };
 
 })(window);

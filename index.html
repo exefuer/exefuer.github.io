@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lunch 表盘工坊 · Watch Face Studio</title>
-<meta name="description" content="在浏览器里设计 Lunch 表盘：实时预览、导出 PNG 与 Android 工程文件。">
+<meta name="description" content="在浏览器里像 Figma 一样拖拽设计 Lunch 表盘，导出 PNG 与 Android 工程文件。">
 <meta name="theme-color" content="#08080a">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230b0b0e'/%3E%3Ccircle cx='12' cy='12' r='7.2' fill='none' stroke='%23d8ff45' stroke-width='1.6'/%3E%3Cpath d='M12 8v4.4l2.8 1.7' fill='none' stroke='%23d8ff45' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=4">
+<link rel="stylesheet" href="css/style.css?v=6">
 </head>
 <body>
 <div class="app">
@@ -32,134 +32,78 @@
     </div>
   </header>
 
-  <main class="layout">
+  <main class="workspace">
 
-    <aside class="panel" id="panel">
+    <aside class="panel panel-left">
       <div class="panel-inner">
 
         <section class="group">
-          <div class="group-head">
-            <h2>预设</h2>
-            <span class="group-note" id="preset-note">5 套</span>
-          </div>
-          <div class="presets" id="presets"></div>
+          <div class="group-head"><h2>组件</h2><span class="group-note">拖入画布</span></div>
+          <div class="palette" id="palette"></div>
         </section>
 
         <section class="group">
-          <div class="group-head"><h2>显示内容</h2><span class="group-note">View 组件</span></div>
-          <div class="switch-list">
-            <label class="switch-row">
-              <span class="switch-label">电量</span>
-              <input type="checkbox" data-bind="showBattery">
-              <span class="switch-track"><span class="switch-knob"></span></span>
-            </label>
-            <label class="switch-row">
-              <span class="switch-label">步数</span>
-              <input type="checkbox" data-bind="showSteps">
-              <span class="switch-track"><span class="switch-knob"></span></span>
-            </label>
-            <label class="switch-row">
-              <span class="switch-label">日期</span>
-              <input type="checkbox" data-bind="showDate">
-              <span class="switch-track"><span class="switch-knob"></span></span>
-            </label>
-            <label class="switch-row">
-              <span class="switch-label">星期</span>
-              <input type="checkbox" data-bind="showWeek">
-              <span class="switch-track"><span class="switch-knob"></span></span>
-            </label>
-            <label class="switch-row">
-              <span class="switch-label">装饰图形</span>
-              <input type="checkbox" data-bind="showOrnament">
-              <span class="switch-track"><span class="switch-knob"></span></span>
-            </label>
-          </div>
-        </section>
-
-        <section class="group">
-          <div class="group-head"><h2>外观</h2></div>
-
-          <div class="field">
-            <div class="field-head"><span>表盘名称</span><span class="field-val">watchface_config</span></div>
-            <input class="text-input" type="text" maxlength="18" data-bind="name" placeholder="数码太空人">
+          <div class="group-head"><h2>背景</h2></div>
+          <div class="seg" id="bg-type-seg">
+            <button type="button" data-value="solid">纯色</button>
+            <button type="button" data-value="gradient">渐变</button>
+            <button type="button" data-value="image">图片</button>
           </div>
 
-          <div class="color-grid">
+          <div class="color-grid" id="bg-colors">
+            <label class="color-item">
+              <span id="bg-c1-label">颜色</span>
+              <input type="color" id="bg-color">
+              <code id="bg-color-hex">#000000</code>
+            </label>
+            <label class="color-item" id="bg-c2-wrap">
+              <span>渐变终点</span>
+              <input type="color" id="bg-color2">
+              <code id="bg-color2-hex">#111111</code>
+            </label>
             <label class="color-item">
               <span>前景</span>
-              <input type="color" data-bind="fg">
-              <code data-hex="fg">#FFFFFF</code>
-            </label>
-            <label class="color-item">
-              <span>背景</span>
-              <input type="color" data-bind="bg">
-              <code data-hex="bg">#000000</code>
-            </label>
-            <label class="color-item">
-              <span>点缀</span>
-              <input type="color" data-bind="accent">
-              <code data-hex="accent">#FFFFFF</code>
+              <input type="color" id="fg-color">
+              <code id="fg-color-hex">#FFFFFF</code>
             </label>
           </div>
 
-          <div class="field">
-            <div class="field-head"><span>时间字体</span></div>
-            <div class="seg" data-seg="timeStyle">
-              <button type="button" data-value="segment">七段数码</button>
-              <button type="button" data-value="mono">等宽</button>
-              <button type="button" data-value="sans">无衬线</button>
+          <div class="field" id="bg-angle-field">
+            <div class="field-head"><span>渐变角度</span><span class="field-val" id="bg-angle-val">135°</span></div>
+            <input type="range" id="bg-angle" min="0" max="360" step="5">
+          </div>
+
+          <div class="field" id="bg-image-field">
+            <div class="field-head"><span>背景图片</span><span class="field-val" id="bg-image-name">未选择</span></div>
+            <div class="row-btns">
+              <button class="btn btn-block" type="button" id="btn-bg-image">上传图片</button>
+              <button class="btn btn-block" type="button" id="btn-bg-clear">移除</button>
             </div>
-          </div>
-
-          <div class="field">
-            <div class="field-head"><span>时间字号</span><span class="field-val" data-out="timeScale">1.00×</span></div>
-            <input type="range" min="0.7" max="1.3" step="0.01" data-bind="timeScale">
+            <input type="file" id="bg-file" accept="image/*" hidden>
           </div>
         </section>
 
         <section class="group">
-          <div class="group-head"><h2>时间与数据</h2><span class="group-note">演示值</span></div>
-
+          <div class="group-head"><h2>演示数据</h2><span class="group-note">预览用</span></div>
+          <div class="field">
+            <div class="field-head"><span>电量</span><span class="field-val" id="battery-val">86%</span></div>
+            <input type="range" id="demo-battery" min="0" max="100" step="1">
+          </div>
           <div class="switch-list">
             <label class="switch-row">
-              <span class="switch-label">24 小时制</span>
-              <input type="checkbox" data-bind="hour24">
-              <span class="switch-track"><span class="switch-knob"></span></span>
-            </label>
-            <label class="switch-row">
-              <span class="switch-label">显示秒</span>
-              <input type="checkbox" data-bind="showSeconds">
-              <span class="switch-track"><span class="switch-knob"></span></span>
-            </label>
-            <label class="switch-row">
               <span class="switch-label">充电中</span>
-              <input type="checkbox" data-bind="charging">
+              <input type="checkbox" id="demo-charging">
               <span class="switch-track"><span class="switch-knob"></span></span>
             </label>
           </div>
-
           <div class="field">
-            <div class="field-head"><span>电量</span><span class="field-val" data-out="battery">86%</span></div>
-            <input type="range" min="0" max="100" step="1" data-bind="battery">
-          </div>
-
-          <div class="field">
-            <div class="field-head"><span>步数</span><span class="field-val" data-out="steps">6,432</span></div>
-            <input type="range" min="0" max="30000" step="64" data-bind="steps">
-          </div>
-
-          <div class="field">
-            <div class="field-head"><span>装饰样式</span></div>
-            <div class="seg" data-seg="ornament">
-              <button type="button" data-value="astro">太空人</button>
-              <button type="button" data-value="ring">星环</button>
-              <button type="button" data-value="none">无</button>
-            </div>
+            <div class="field-head"><span>步数</span><span class="field-val" id="steps-val">6,432</span></div>
+            <input type="range" id="demo-steps" min="0" max="30000" step="64">
           </div>
         </section>
 
         <footer class="panel-foot">
-          <button class="btn btn-ghost btn-block" id="btn-reset" type="button">恢复默认</button>
+          <button class="btn btn-ghost btn-block" id="btn-clear" type="button">清空画布</button>
           <p class="foot-note">设计保存在本地浏览器 · 导出的代码记得改包名</p>
         </footer>
 
@@ -175,13 +119,17 @@
           <div class="watch">
             <canvas id="face" width="320" height="320"></canvas>
             <div class="watch-glass" aria-hidden="true"></div>
+            <div class="empty-hint" id="empty-hint">
+              <strong>空白表盘</strong>
+              <span>从左侧拖入控件，或点击组件添加</span>
+            </div>
           </div>
           <div class="crown" aria-hidden="true"></div>
         </div>
 
         <div class="stage-info">
-          <div class="stage-name" id="stage-name">数码太空人</div>
-          <div class="stage-meta" id="stage-meta">320 × 320 · 实时渲染 · 长按可更换</div>
+          <div class="stage-name" id="stage-name">未命名表盘</div>
+          <div class="stage-meta" id="stage-meta">320 × 320 · 拖拽移动 · 方向键微调</div>
         </div>
 
         <div class="stage-actions">
@@ -199,9 +147,13 @@
           </button>
         </div>
 
-        <p class="stage-hint">左滑看通知 · 右滑开设置 · 长按换表盘</p>
+        <p class="stage-hint">拖动控件摆位置 · 方向键微调 · Delete 删除</p>
       </div>
     </section>
+
+    <aside class="panel panel-right">
+      <div class="panel-inner" id="inspector-body"></div>
+    </aside>
 
   </main>
 </div>
@@ -212,7 +164,7 @@
     <header class="modal-head">
       <div>
         <h3 id="modal-title">导出工程</h3>
-        <p>把当前设计映射为 Lunch 表盘工程文件</p>
+        <p>把当前画布映射为 Lunch 表盘工程文件</p>
       </div>
       <button class="icon-btn" type="button" data-close aria-label="关闭">✕</button>
     </header>
@@ -242,8 +194,8 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/face.js?v=4"></script>
-<script src="js/codegen.js?v=4"></script>
-<script src="js/app.js?v=4"></script>
+<script src="js/face.js?v=6"></script>
+<script src="js/codegen.js?v=6"></script>
+<script src="js/app.js?v=6"></script>
 </body>
 </html>

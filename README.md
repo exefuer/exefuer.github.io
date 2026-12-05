@@ -2,43 +2,56 @@
 
 ![预览](preview.png)
 
-一个跑在浏览器里的 Lunch 表盘设计器：左侧调参数，右侧 320 × 320 实时预览，改完可以导出 PNG，或者直接导出能塞进 Android 工程的布局、Java 与配置文件。
+一个跑在浏览器里的 Lunch 表盘编辑器，操作逻辑参考 Figma：默认是一张空表盘，左侧组件栏把控件拖进画布，选中后右侧改坐标、字号、字体、颜色，最后导出 PNG 或可直接编译的 Android 布局。
 
 参考项目：[dudu-cyan/Lunch](https://github.com/dudu-cyan/Lunch)
 
 ## 打开
 
-直接双击 `index.html` 即可，无需构建、无需联网、没有第三方依赖。
+直接双击 `index.html`，无需构建、无需联网、没有第三方依赖。
 
-小彩蛋：地址栏加 `#round` 直接进入圆形预览，加 `#export` 直接打开导出面板（`#export-java` 可定位到 Java 标签）。
+地址栏小彩蛋：`#round` 进入圆形预览，`#export` 直接打开导出面板。
 
-## 功能
+## 怎么用
 
-- **6 套预设**：数码太空人、琥珀时刻、深海、绿光、纸白、极简
-- **实时渲染**：Canvas 手绘七段数码管，时间跟随系统时钟
-- **显示内容**：电量 / 步数 / 日期 / 星期 / 装饰图形独立开关，关掉的条带连分隔线一起消失
-- **外观**：前景色、背景色、点缀色、七段 / 等宽 / 无衬线字体、时间字号
-- **演示数据**：电量、充电状态、步数、12/24 小时制、显示秒
-- **圆形预览**：切到圆形机身检查安全区，边缘越界的内容会被裁切
-- **导出 PNG**：960 × 960 高清图
-- **导出工程**：`watchface_config.xml`、`layout_watchface.xml`、`WatchFaceImpl.java`、接入步骤说明
-- 生成的布局只包含当前用到的控件，不会留下 `visibility="gone"` 的占位
-- 设计自动存在浏览器 `localStorage`，刷新不丢
+1. **加控件**：从左侧把「时间 / 电量 / 步数 / 日期 / 星期 / 文本 / 电量图标 / 步数图标 / 装饰 / 分割线」拖到画布上，或直接点击组件（默认放在画布中心）。
+2. **摆位置**：拖动控件移动，靠近画布中线会自动吸附并显示参考线；选中后用方向键 1px 微调（`Shift` + 方向键 10px）。
+3. **改属性**：右侧面板可以改 X / Y、字号、字体（七段 / 等宽 / 无衬线 / 衬线）、字重、字距、颜色、层级；图标类可以改尺寸，分割线可以改长度和粗细。
+4. **背景**：纯色、线性渐变（双色 + 角度）、图片（自动压缩后存在浏览器里）。
+5. **快捷键**：`Delete` 删除、`Ctrl+D` 复制、`Ctrl+Z` 撤销、`Ctrl+Shift+Z` 重做、`Esc` 取消选择。
+6. **导出**：`下载 PNG` 出 960 × 960 图；`导出工程` 出 `watchface_config.xml`、`layout_watchface.xml`、`WatchFaceImpl.java`、渐变背景 drawable 和接入步骤。
 
-> 导出前记得把包名 `com.dudu.watchface.mine` 改成自己工程的包名，并同步修改 `watchface_config.xml` 的 `watchface` 属性，否则 Lunch 找不到表盘。
+## 坐标 → XML
+
+画布是 320 × 320，1 画布像素 = 1dp。每个控件导出成 `FrameLayout` 里绝对定位的子 View：
+
+```xml
+<TextView
+    android:id="@+id/tv_time_1"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_gravity="top|start"
+    android:layout_marginLeft="33dp"
+    android:layout_marginTop="112dp"
+    android:text="12:00"
+    android:textColor="#FFFFFF"
+    android:textSize="64sp" />
+```
+
+`layout_marginLeft/Top` 就是右侧面板里的 X / Y，拖动控件就是在改这两个值。
 
 ## 目录
 
 ```
 index.html        页面结构
 css/style.css     界面样式
-js/face.js        表盘绘制（七段数码、图标、装饰、布局）
-js/codegen.js     导出文件生成
-js/app.js         状态、交互、导出 PNG
+js/face.js        画布渲染（七段数码、图标、装饰、背景）
+js/codegen.js     导出 XML / Java / 步骤
+js/app.js         状态、拖拽、属性面板、历史记录、导出 PNG
 ```
 
 ## 和 Lunch 表盘的关系
 
-Lunch 的表盘本质是一个 Android View（`WatchFace extends FrameLayout`）：启动器扫描 `com.dudu.wearlauncher.WATCHFACE` 的 intent-filter，读取 `res/xml/watchface_config.xml`，再反射实例化 `WatchFaceImpl`。因此导出的文件结构与仓库里的 `watchface-example` 保持一致，替换包名后即可编译。
+Lunch 的表盘是一个 Android View（`WatchFace extends FrameLayout`）：启动器扫描 `com.dudu.wearlauncher.WATCHFACE` 的 intent-filter，读取 `res/xml/watchface_config.xml`，再反射实例化 `WatchFaceImpl`。导出的文件结构与仓库里的 `watchface-example` 一致，替换包名后即可编译。
 
-网页里是这套布局的等比复刻（320 × 320 设计空间），方便快速试配色和排版；真机效果仍以 Android 布局为准。
+> 导出前记得把包名 `com.dudu.watchface.mine` 改成自己工程的包名，并同步修改 `watchface_config.xml` 的 `watchface` 属性，否则 Lunch 找不到表盘。
