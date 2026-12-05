@@ -6,7 +6,7 @@
   'use strict';
 
   const STORAGE_KEY = 'lunch-face-studio-v2';
-  const BUILD = '9';
+  const BUILD = '10';
 
   const WIDGETS = {
     time: { label: '时间', preview: '12:00', kind: 'text', size: 86, font: 'segment', prefix: 'tv_time', x: 45, y: 116 },
@@ -55,6 +55,7 @@
   let drag = null;
   let guides = { v: false, h: false };
   let modalOpen = false;
+  let tipsDismissed = false;
   let modalTab = 'config';
   let codeFiles = [];
   let toastTimer = null;
@@ -1047,12 +1048,52 @@
     modal.hidden = false;
     document.body.style.overflow = 'hidden';
     refreshCode();
+    showTips();
+  }
+
+  /* ---------- export tips ---------- */
+
+  function renderTips() {
+    const seg = state.widgets.filter(function (w) { return w.font === 'segment'; }).length;
+    const items = [];
+    items.push('包名：<code>com.dudu.watchface.mine</code> 要改成你自己的（Java 和 watchface_config.xml 两处）');
+    if (seg) {
+      items.push('字体：七段字体要自己放到 <code>assets/fonts/DS-DIGI-1.ttf</code>，代码里已生成 applySegmentFont');
+    }
+    items.push('图片：<code>preview / battery / steps</code> 等 drawable 要自己放进 <code>res/drawable/</code>，文件名全小写');
+
+    document.getElementById('export-tips-list').innerHTML = items.map(function (t) {
+      return '<li>' + t + '</li>';
+    }).join('');
+    document.querySelector('.export-tips-head span').textContent = '导出前 ' + items.length + ' 件事';
+  }
+
+  function showTips() {
+    const el = document.getElementById('export-tips');
+    if (!el) return;
+    if (tipsDismissed) { el.hidden = true; return; }
+    renderTips();
+    el.hidden = false;
+    el.classList.remove('is-in');
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () { el.classList.add('is-in'); });
+    });
+  }
+
+  function hideTips(remember) {
+    const el = document.getElementById('export-tips');
+    if (!el) return;
+    el.classList.remove('is-in');
+    setTimeout(function () { el.hidden = true; }, 180);
+    if (remember) tipsDismissed = true;
   }
 
   function closeModal() {
     modalOpen = false;
     modal.hidden = true;
     document.body.style.overflow = '';
+    const tips = document.getElementById('export-tips');
+    if (tips) { tips.classList.remove('is-in'); tips.hidden = true; }
   }
 
   function currentCodeFile() {
@@ -1246,6 +1287,19 @@
     modal.querySelectorAll('[data-close]').forEach(function (el) {
       el.addEventListener('click', closeModal);
     });
+
+    const tipsOk = document.getElementById('tips-ok');
+    const tipsClose = document.getElementById('tips-close');
+    const tipsAssets = document.getElementById('tips-assets');
+    if (tipsOk) tipsOk.addEventListener('click', function () { hideTips(true); });
+    if (tipsClose) tipsClose.addEventListener('click', function () { hideTips(true); });
+    if (tipsAssets) {
+      tipsAssets.addEventListener('click', function () {
+        hideTips(true);
+        modalTab = 'assets';
+        refreshCode();
+      });
+    }
 
     document.addEventListener('fullscreenchange', function () {
       if (!document.fullscreenElement) document.body.classList.remove('focus');
