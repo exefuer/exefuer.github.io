@@ -6,7 +6,7 @@
   'use strict';
 
   const STORAGE_KEY = 'lunch-face-studio-v2';
-  const BUILD = '10';
+  const BUILD = '11';
 
   const WIDGETS = {
     time: { label: '时间', preview: '12:00', kind: 'text', size: 86, font: 'segment', prefix: 'tv_time', x: 45, y: 116 },
@@ -1055,12 +1055,22 @@
 
   function renderTips() {
     const seg = state.widgets.filter(function (w) { return w.font === 'segment'; }).length;
+    const has = function (type) {
+      return state.widgets.some(function (w) { return w.type === type; });
+    };
+
+    const images = ['preview.png'];
+    if (has('batteryIcon')) { images.push('battery.png', 'charging.png'); }
+    if (has('stepsIcon')) images.push('steps.png');
+    if (has('ornament')) images.push('ornament.png');
+    if (state.bg && state.bg.type === 'image') images.push('face_bg.png');
+
     const items = [];
     items.push('包名：<code>com.dudu.watchface.mine</code> 要改成你自己的（Java 和 watchface_config.xml 两处）');
     if (seg) {
       items.push('字体：七段字体要自己放到 <code>assets/fonts/DS-DIGI-1.ttf</code>，代码里已生成 applySegmentFont');
     }
-    items.push('图片：<code>preview / battery / steps</code> 等 drawable 要自己放进 <code>res/drawable/</code>，文件名全小写');
+    items.push('图片：<code>' + images.join(' / ') + '</code> 要自己放进 <code>res/drawable/</code>，文件名全小写');
 
     document.getElementById('export-tips-list').innerHTML = items.map(function (t) {
       return '<li>' + t + '</li>';
