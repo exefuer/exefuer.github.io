@@ -7,6 +7,7 @@
   'use strict';
 
   const PKG = 'com.dudu.watchface.mine';
+  const BUILD = '4';
 
   function escXml(str) {
     return String(str == null ? '' : str)
@@ -37,7 +38,7 @@
   function config(s) {
     return [
       '<?xml version="1.0" encoding="utf-8"?>',
-      '<!-- 由 Lunch 表盘工坊生成 -->',
+      '<!-- 由 Lunch 表盘工坊生成 · build ' + BUILD + ' -->',
       '<!-- 把 watchface 属性的包名换成你自己的包名 -->',
       '<config',
       '    preview="@drawable/preview"',
@@ -210,7 +211,7 @@
 
     const lines = [
       '<?xml version="1.0" encoding="utf-8"?>',
-      '<!-- 由 Lunch 表盘工坊生成 · layout_watchface.xml -->',
+      '<!-- 由 Lunch 表盘工坊生成 · layout_watchface.xml · build ' + BUILD + ' -->',
       '<!-- 未启用的控件不会出现在这里；颜色和字号按当前设计生成 -->',
       '<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"',
       '    android:layout_width="match_parent"',
@@ -361,7 +362,7 @@
       imports,
       '',
       '/**',
-      ' * ' + (s.name || '未命名表盘') + ' — 由 Lunch 表盘工坊生成。',
+      ' * ' + (s.name || '未命名表盘') + ' — 由 Lunch 表盘工坊生成（build ' + BUILD + '）。',
       ' *',
       ' * 注意：package 要改成你自己工程的包名，',
       ' * 同时把 res/xml/watchface_config.xml 里 watchface 属性的包名一起改掉，',
@@ -484,6 +485,6 @@
     ];
   }
 
-  global.LunchCodeGen = { files: files };
+  global.LunchCodeGen = { files: files, version: BUILD };
 
 })(window);

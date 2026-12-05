@@ -90,6 +90,17 @@ button { cursor: pointer; }
   letter-spacing: 0.02em;
 }
 
+.build-chip {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted-2);
+  padding: 4px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 999px;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
 .layout {
   flex: 1 1 auto;
   min-height: 0;
@@ -590,8 +601,38 @@ body.focus .watch-wrap { margin: 0; }
   white-space: nowrap;
 }
 
-/* ---------- toast ---------- */
+/* ---------- build warning ---------- */
 
+.build-warn {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px 10px 14px;
+  border-radius: 10px;
+  background: #2a1f07;
+  border: 1px solid rgba(255, 178, 91, 0.5);
+  color: #ffd7a1;
+  font-size: 12.5px;
+  white-space: nowrap;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  z-index: 90;
+}
+.build-warn[hidden] { display: none; }
+.build-warn button {
+  border: 0;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: #ffb25b;
+  color: #201203;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* ---------- toast ---------- */
 .toast {
   position: fixed;
   left: 50%;
@@ -629,6 +670,7 @@ body.focus .watch-wrap { margin: 0; }
   .topbar { padding: 0 14px; }
   .brand-sub { display: none; }
   .topbar-right .btn-ghost { display: none; }
+  .build-chip { display: none; }
   .btn { padding: 7px 11px; font-size: 12px; }
   .stage-actions { flex-wrap: wrap; justify-content: center; }
 }

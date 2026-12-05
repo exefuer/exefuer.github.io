@@ -386,7 +386,33 @@
 
   /* ---------- wiring ---------- */
 
+  const BUILD = '4';
+
+  function hardReload() {
+    try {
+      const url = new URL(location.href);
+      url.searchParams.set('r', String(Date.now()));
+      location.replace(url.toString());
+    } catch (err) {
+      location.reload();
+    }
+  }
+
+  function checkBuild() {
+    const tag = document.getElementById('build-tag');
+    if (tag) tag.textContent = 'build ' + BUILD;
+
+    const genVersion = (window.LunchCodeGen && window.LunchCodeGen.version) || '';
+    if (genVersion !== BUILD) {
+      const warn = document.getElementById('build-warn');
+      if (warn) warn.hidden = false;
+      const btn = document.getElementById('btn-reload');
+      if (btn) btn.addEventListener('click', hardReload);
+    }
+  }
+
   function init() {
+    checkBuild();
     renderPresets();
     syncControls();
     bindControls();
