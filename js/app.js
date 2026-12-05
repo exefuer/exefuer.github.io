@@ -6,7 +6,7 @@
   'use strict';
 
   const STORAGE_KEY = 'lunch-face-studio-v2';
-  const BUILD = '7';
+  const BUILD = '8';
 
   const WIDGETS = {
     time: { label: '时间', preview: '12:00', kind: 'text', size: 86, font: 'segment', prefix: 'tv_time', x: 45, y: 116 },
@@ -356,8 +356,8 @@
       ctx.strokeRect(p.x - 0.5, p.y - 0.5, p.w + 1, p.h + 1);
       ctx.restore();
 
-      const centeredH = hasAlign(w, 'h') || Math.abs(p.x + p.w / 2 - d.w / 2) < 0.6;
-      const centeredV = hasAlign(w, 'v') || Math.abs(p.y + p.h / 2 - d.h / 2) < 0.6;
+      const centeredH = hasAlign(w, 'h');
+      const centeredV = hasAlign(w, 'v');
 
       if (centeredH && p.x > 6 && d.w - (p.x + p.w) > 6) {
         const cy = p.y + p.h / 2;
