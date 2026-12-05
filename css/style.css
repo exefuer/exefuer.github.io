@@ -642,7 +642,8 @@ body.focus .watch { width: min(78vh, 620px); }
   font-family: var(--mono);
   font-size: 10.5px;
   color: var(--lime);
-  word-break: break-all;
+  word-break: normal;
+  overflow-wrap: break-word;
 }
 
 .export-tips-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
