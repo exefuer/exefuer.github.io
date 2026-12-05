@@ -6,8 +6,7 @@
   'use strict';
 
   const PKG = 'com.dudu.watchface.mine';
-  const BUILD = '6';
-  const SIZE = 320;
+  const BUILD = '7';
 
   function escXml(str) {
     return String(str == null ? '' : str)
@@ -75,14 +74,24 @@
     const y = Math.round(w.y);
     const L = [];
 
+    const align = w.align || '';
+    const alignH = align.indexOf('h') >= 0;
+    const alignV = align.indexOf('v') >= 0;
+    const gravity = alignH && alignV ? 'center'
+      : alignH ? 'center_horizontal'
+        : alignV ? 'center_vertical'
+          : 'top|start';
+    const margins = [];
+    if (!alignH) margins.push('    android:layout_marginLeft="' + x + 'dp"');
+    if (!alignV) margins.push('    android:layout_marginTop="' + y + 'dp"');
+
     if (w.type === 'line') {
       L.push('<View');
       L.push('    android:id="@+id/' + w.id + '"');
       L.push('    android:layout_width="' + Math.max(1, Math.round(w.length)) + 'dp"');
       L.push('    android:layout_height="' + Math.max(1, Math.round(w.size)) + 'dp"');
-      L.push('    android:layout_gravity="top|start"');
-      L.push('    android:layout_marginLeft="' + x + 'dp"');
-      L.push('    android:layout_marginTop="' + y + 'dp"');
+      L.push('    android:layout_gravity="' + gravity + '"');
+      L.push.apply(L, margins);
       L.push('    android:background="' + colorValue + '" />');
       return L;
     }
@@ -93,9 +102,8 @@
       L.push('    android:id="@+id/' + w.id + '"');
       L.push('    android:layout_width="' + Math.round(w.size) + 'dp"');
       L.push('    android:layout_height="' + Math.round(w.size) + 'dp"');
-      L.push('    android:layout_gravity="top|start"');
-      L.push('    android:layout_marginLeft="' + x + 'dp"');
-      L.push('    android:layout_marginTop="' + y + 'dp"');
+      L.push('    android:layout_gravity="' + gravity + '"');
+      L.push.apply(L, margins);
       L.push('    android:contentDescription="@null"');
       L.push('    android:src="@drawable/' + src + '" />');
       return L;
@@ -109,9 +117,8 @@
     L.push('    android:id="@+id/' + w.id + '"');
     L.push('    android:layout_width="wrap_content"');
     L.push('    android:layout_height="wrap_content"');
-    L.push('    android:layout_gravity="top|start"');
-    L.push('    android:layout_marginLeft="' + x + 'dp"');
-    L.push('    android:layout_marginTop="' + y + 'dp"');
+    L.push('    android:layout_gravity="' + gravity + '"');
+    L.push.apply(L, margins);
     if (family) L.push('    android:fontFamily="' + family + '"');
     L.push('    android:includeFontPadding="false"');
     if (spacing > 0) L.push('    android:letterSpacing="' + spacing.toFixed(3) + '"');
@@ -136,7 +143,7 @@
     const lines = [
       '<?xml version="1.0" encoding="utf-8"?>',
       '<!-- 由 Lunch 表盘工坊生成 · layout_watchface.xml · build ' + BUILD + ' -->',
-      '<!-- 坐标即 dp：320 × 320 画布，layout_marginLeft/Top 对应画布 X/Y -->',
+      '<!-- 坐标即 dp：' + (state.canvas ? state.canvas.w + ' × ' + state.canvas.h : '320 × 320') + ' 画布；居中控件用 layout_gravity，其余用 margin -->',
       bg.type === 'image' ? '<!-- 背景图：把图片保存为 res/drawable/face_bg.png -->' : null,
       '<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"',
       '    android:layout_width="match_parent"',
@@ -396,8 +403,10 @@
       '',
       '布局说明',
       '--------',
-      '· 画布 320 × 320，导出的 layout_marginLeft/Top 就是画布里的 X/Y（单位 dp）。',
-      '· 每个控件都是 FrameLayout 里的绝对定位子 View，拖动即改这两个值。',
+      '· 画布 ' + (state.canvas ? state.canvas.w + ' × ' + state.canvas.h : '320 × 320') + ' dp，导出的 layout_marginLeft/Top 就是画布里的 X/Y。',
+      '· 居中的控件用 layout_gravity="center / center_horizontal / center_vertical" 定位，',
+      '  不带 margin，所以在不同分辨率的表盘上依然左右对称。',
+      '· 没有居中的控件按绝对坐标（margin）摆放，拖动改的就是这两个值。',
       '· 七段数码是自定义字体渲染，工程里需要自己放 DS-DIGI 并在代码里 setTypeface。',
       '· 当前共 ' + widgets.length + ' 个控件。',
       ''

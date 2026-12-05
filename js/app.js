@@ -1,63 +1,39 @@
 /* ============================================================
-   Lunch 表盘工坊 — editor shell (free canvas)
+   Lunch 表盘工坊 — editor shell (free canvas, alignment)
    ============================================================ */
 
 (function () {
   'use strict';
 
   const STORAGE_KEY = 'lunch-face-studio-v2';
-  const BUILD = '6';
-  const SIZE = 320;
+  const BUILD = '7';
 
   const WIDGETS = {
-    time: {
-      label: '时间', preview: '12:00', kind: 'text', size: 86, font: 'segment',
-      prefix: 'tv_time', x: 45, y: 116
-    },
-    battery: {
-      label: '电量', preview: '86%', kind: 'text', size: 22, font: 'segment',
-      prefix: 'tv_battery', x: 26, y: 24
-    },
-    steps: {
-      label: '步数', preview: '6432', kind: 'text', size: 22, font: 'segment',
-      prefix: 'tv_steps', x: 196, y: 24
-    },
-    date: {
-      label: '日期', preview: '12-05', kind: 'text', size: 22, font: 'segment',
-      prefix: 'tv_date', x: 26, y: 278
-    },
-    week: {
-      label: '星期', preview: 'SAT', kind: 'text', size: 19, font: 'mono',
-      prefix: 'tv_week', x: 236, y: 280
-    },
-    text: {
-      label: '文本', preview: 'Aa', kind: 'text', size: 26, font: 'sans',
-      prefix: 'tv_text', x: 120, y: 148, text: 'LUNCH'
-    },
+    time: { label: '时间', preview: '12:00', kind: 'text', size: 86, font: 'segment', prefix: 'tv_time', x: 45, y: 116 },
+    battery: { label: '电量', preview: '86%', kind: 'text', size: 22, font: 'segment', prefix: 'tv_battery', x: 26, y: 24 },
+    steps: { label: '步数', preview: '6432', kind: 'text', size: 22, font: 'segment', prefix: 'tv_steps', x: 196, y: 24 },
+    date: { label: '日期', preview: '12-05', kind: 'text', size: 22, font: 'segment', prefix: 'tv_date', x: 26, y: 278 },
+    week: { label: '星期', preview: 'SAT', kind: 'text', size: 19, font: 'mono', prefix: 'tv_week', x: 236, y: 280 },
+    text: { label: '文本', preview: 'Aa', kind: 'text', size: 26, font: 'sans', prefix: 'tv_text', x: 120, y: 148, text: 'LUNCH' },
     batteryIcon: {
-      label: '电量图标', preview: '◫', kind: 'icon', size: 22,
-      prefix: 'iv_battery', x: 8, y: 20,
+      label: '电量图标', preview: '◫', kind: 'icon', size: 22, prefix: 'iv_battery', x: 8, y: 20,
       svg: '<svg viewBox="0 0 24 24" width="18" height="18"><rect x="2" y="7" width="16.5" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="4.5" y="9.5" width="9" height="5" rx="1" fill="currentColor"/><rect x="20" y="10" width="2.4" height="4" rx="1" fill="currentColor"/></svg>'
     },
     stepsIcon: {
-      label: '步数图标', preview: '⚡', kind: 'icon', size: 22,
-      prefix: 'iv_steps', x: 176, y: 20,
+      label: '步数图标', preview: '⚡', kind: 'icon', size: 22, prefix: 'iv_steps', x: 176, y: 20,
       svg: '<svg viewBox="0 0 24 24" width="18" height="18"><circle cx="14" cy="4.4" r="2.2" fill="currentColor"/><path d="M13.4 7.6l-1.6 5.4M13.4 8.6l4 1.4M13.2 9.2l-4.4 1.2M11.8 13l3.4 2.2 1 4M11.8 13l-3.8 1.8-1.4 3.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
     },
-    ornament: {
-      label: '装饰', preview: '✦', kind: 'ornament', size: 58,
-      prefix: 'iv_ornament', x: 236, y: 74, variant: 'astro'
-    },
-    line: {
-      label: '分割线', preview: '▬', kind: 'line', size: 2, length: 268,
-      prefix: 'v_line', x: 26, y: 64
-    }
+    ornament: { label: '装饰', preview: '✦', kind: 'ornament', size: 58, prefix: 'iv_ornament', x: 236, y: 74, variant: 'astro' },
+    line: { label: '分割线', preview: '▬', kind: 'line', size: 2, length: 268, prefix: 'v_line', x: 26, y: 64 }
   };
+
+  const CANVAS_PRESETS = [320, 360, 390, 454, 466];
 
   const DEFAULTS = {
     name: '未命名表盘',
     fg: '#FFFFFF',
     bg: { type: 'solid', color: '#000000', color2: '#141414', angle: 135, image: null },
+    canvas: { w: 320, h: 320 },
     widgets: [],
     hour24: true,
     showSeconds: false,
@@ -71,6 +47,7 @@
   const inspector = document.getElementById('inspector-body');
   const modal = document.getElementById('modal');
   const emptyHint = document.getElementById('empty-hint');
+  const watchEl = document.querySelector('.watch');
 
   let state = loadState();
   let selectedId = null;
@@ -91,9 +68,14 @@
 
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
+  function dims() { return LunchFace.dims(state); }
+
   function normalize(raw) {
     const s = Object.assign({}, DEFAULTS, raw || {});
     s.bg = Object.assign({}, DEFAULTS.bg, s.bg || {});
+    s.canvas = Object.assign({}, DEFAULTS.canvas, s.canvas || {});
+    s.canvas.w = Math.max(80, Number(s.canvas.w) || 320);
+    s.canvas.h = Math.max(80, Number(s.canvas.h) || 320);
     s.widgets = Array.isArray(s.widgets) ? s.widgets : [];
     s.widgets.forEach(function (w) {
       w.x = Number(w.x) || 0;
@@ -102,6 +84,7 @@
       if (w.color === undefined) w.color = '';
       if (w.tracking === undefined) w.tracking = 0;
       if (w.weight === undefined) w.weight = 400;
+      if (w.align === undefined) w.align = '';
     });
     return s;
   }
@@ -147,6 +130,7 @@
     if (selectedId && !state.widgets.some(function (w) { return w.id === selectedId; })) {
       selectedId = null;
     }
+    setupCanvas();
     syncUI();
   }
 
@@ -172,15 +156,16 @@
     return state.widgets.find(function (w) { return w.id === selectedId; }) || null;
   }
 
-  function measureWidget(w) {
-    return LunchFace.measure(ctx, w, state, new Date());
+  function boxOf(w) {
+    return LunchFace.widgetXY(ctx, w, state, new Date());
   }
 
   function toDesign(ev) {
     const r = canvas.getBoundingClientRect();
+    const d = dims();
     return {
-      x: (ev.clientX - r.left) / r.width * SIZE,
-      y: (ev.clientY - r.top) / r.height * SIZE
+      x: (ev.clientX - r.left) / r.width * d.w,
+      y: (ev.clientY - r.top) / r.height * d.h
     };
   }
 
@@ -193,8 +178,22 @@
     return prefix + '_' + n;
   }
 
-  function labelOf(w) {
-    return (WIDGETS[w.type] || {}).label || w.type;
+  function hasAlign(w, axis) {
+    return (w.align || '').indexOf(axis) >= 0;
+  }
+
+  function toggleAlign(axis) {
+    const w = selected();
+    if (!w) return;
+    let a = w.align || '';
+    if (a.indexOf(axis) >= 0) a = a.replace(axis, '');
+    else a += axis;
+    w.align = a;
+    const p = boxOf(w);
+    if (axis === 'h') w.x = Math.round(p.x);
+    if (axis === 'v') w.y = Math.round(p.y);
+    syncInspector();
+    commit();
   }
 
   /* ---------- widgets ---------- */
@@ -202,6 +201,7 @@
   function addWidget(type, x, y, centered) {
     const def = WIDGETS[type];
     if (!def) return;
+    const d = dims();
     const w = {
       id: nextId(def.prefix),
       type: type,
@@ -211,7 +211,8 @@
       font: def.font || 'sans',
       weight: 400,
       tracking: 0,
-      color: ''
+      color: '',
+      align: ''
     };
     if (type === 'text') w.text = def.text;
     if (type === 'line') { w.length = def.length; w.font = undefined; }
@@ -222,11 +223,11 @@
       w.x = Math.round(centered ? x - m.w / 2 : x);
       w.y = Math.round(centered ? y - m.h / 2 : y);
     } else {
-      w.x = Math.round(160 - m.w / 2);
-      w.y = Math.round(160 - m.h / 2);
+      w.x = Math.round(d.w / 2 - m.w / 2);
+      w.y = Math.round(d.h / 2 - m.h / 2);
     }
-    w.x = clamp(w.x, -m.w + 12, SIZE - 12);
-    w.y = clamp(w.y, -m.h + 12, SIZE - 12);
+    w.x = clamp(w.x, -m.w + 12, d.w - 12);
+    w.y = clamp(w.y, -m.h + 12, d.h - 12);
 
     state.widgets.push(w);
     selectedId = w.id;
@@ -248,6 +249,7 @@
     if (!w) return;
     const copy = clone(w);
     copy.id = nextId((WIDGETS[w.type] || {}).prefix || 'w');
+    copy.align = '';
     copy.x += 8;
     copy.y += 8;
     state.widgets.push(copy);
@@ -280,7 +282,8 @@
     for (let i = state.widgets.length - 1; i >= 0; i--) {
       const w = state.widgets[i];
       const m = LunchFace.measure(ctx, w, state, now);
-      if (pt.x >= w.x - 2 && pt.x <= w.x + m.w + 2 && pt.y >= w.y - 2 && pt.y <= w.y + m.h + 2) {
+      const p = LunchFace.widgetXY(ctx, w, state, now);
+      if (pt.x >= p.x - 2 && pt.x <= p.x + m.w + 2 && pt.y >= p.y - 2 && pt.y <= p.y + m.h + 2) {
         return w;
       }
     }
@@ -290,59 +293,96 @@
   /* ---------- canvas ---------- */
 
   function setupCanvas() {
+    const d = dims();
     dpr = Math.min(window.devicePixelRatio || 1, 3);
-    canvas.width = Math.round(SIZE * dpr);
-    canvas.height = Math.round(SIZE * dpr);
+    canvas.width = Math.round(d.w * dpr);
+    canvas.height = Math.round(d.h * dpr);
+    watchEl.style.aspectRatio = d.w + ' / ' + d.h;
+  }
+
+  function drawMeasure(g, x1, y1, x2, y2) {
+    g.save();
+    g.strokeStyle = 'rgba(216,255,69,0.7)';
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(x1, y1);
+    g.lineTo(x2, y2);
+    g.stroke();
+    const a = 4;
+    if (y1 === y2) {
+      g.beginPath(); g.moveTo(x1 + a, y1 - a); g.lineTo(x1, y1); g.lineTo(x1 + a, y1 + a); g.stroke();
+      g.beginPath(); g.moveTo(x2 - a, y2 - a); g.lineTo(x2, y2); g.lineTo(x2 - a, y2 + a); g.stroke();
+    } else {
+      g.beginPath(); g.moveTo(x1 - a, y1 + a); g.lineTo(x1, y1); g.lineTo(x1 + a, y1 + a); g.stroke();
+      g.beginPath(); g.moveTo(x2 - a, y2 - a); g.lineTo(x2, y2); g.lineTo(x2 + a, y2 - a); g.stroke();
+    }
+    g.restore();
   }
 
   function frame(ts) {
+    const d = dims();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const now = new Date();
     LunchFace.draw(ctx, state, now, ts / 1000);
 
     if (guides.v) {
       ctx.save();
-      ctx.strokeStyle = 'rgba(216,255,69,0.55)';
+      ctx.strokeStyle = 'rgba(216,255,69,0.5)';
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(SIZE / 2, 0);
-      ctx.lineTo(SIZE / 2, SIZE);
+      ctx.moveTo(d.w / 2, 0);
+      ctx.lineTo(d.w / 2, d.h);
       ctx.stroke();
       ctx.restore();
     }
     if (guides.h) {
       ctx.save();
-      ctx.strokeStyle = 'rgba(216,255,69,0.55)';
+      ctx.strokeStyle = 'rgba(216,255,69,0.5)';
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(0, SIZE / 2);
-      ctx.lineTo(SIZE, SIZE / 2);
+      ctx.moveTo(0, d.h / 2);
+      ctx.lineTo(d.w, d.h / 2);
       ctx.stroke();
       ctx.restore();
     }
 
     const w = selected();
     if (w) {
-      const m = LunchFace.measure(ctx, w, state, now);
+      const p = LunchFace.widgetXY(ctx, w, state, now);
       ctx.save();
       ctx.strokeStyle = '#d8ff45';
       ctx.lineWidth = 1;
       ctx.setLineDash([4, 3]);
-      ctx.strokeRect(w.x - 0.5, w.y - 0.5, m.w + 1, m.h + 1);
+      ctx.strokeRect(p.x - 0.5, p.y - 0.5, p.w + 1, p.h + 1);
       ctx.restore();
+
+      const centeredH = hasAlign(w, 'h') || Math.abs(p.x + p.w / 2 - d.w / 2) < 0.6;
+      const centeredV = hasAlign(w, 'v') || Math.abs(p.y + p.h / 2 - d.h / 2) < 0.6;
+
+      if (centeredH && p.x > 6 && d.w - (p.x + p.w) > 6) {
+        const cy = p.y + p.h / 2;
+        drawMeasure(ctx, 0, cy, p.x, cy);
+        drawMeasure(ctx, p.x + p.w, cy, d.w, cy);
+      }
+      if (centeredV && p.y > 6 && d.h - (p.y + p.h) > 6) {
+        const cx = p.x + p.w / 2;
+        drawMeasure(ctx, cx, 0, cx, p.y);
+        drawMeasure(ctx, cx, p.y + p.h, cx, d.h);
+      }
     }
 
     requestAnimationFrame(frame);
   }
 
   function snap(w, x, y) {
+    const d = dims();
     const m = LunchFace.measure(ctx, w, state, new Date());
     let sx = Math.round(x);
     let sy = Math.round(y);
-    const vGuide = Math.abs(x + m.w / 2 - SIZE / 2) <= 4;
-    const hGuide = Math.abs(y + m.h / 2 - SIZE / 2) <= 4;
-    if (vGuide) sx = Math.round(SIZE / 2 - m.w / 2);
-    if (hGuide) sy = Math.round(SIZE / 2 - m.h / 2);
+    const vGuide = Math.abs(x + m.w / 2 - d.w / 2) <= 4;
+    const hGuide = Math.abs(y + m.h / 2 - d.h / 2) <= 4;
+    if (vGuide) sx = Math.round(d.w / 2 - m.w / 2);
+    if (hGuide) sy = Math.round(d.h / 2 - m.h / 2);
     guides.v = vGuide;
     guides.h = hGuide;
     return { x: sx, y: sy };
@@ -359,8 +399,9 @@
       }
       selectedId = hit.id;
       syncInspector();
-      const m = measureWidget(hit);
-      drag = { id: hit.id, dx: pt.x - hit.x, dy: pt.y - hit.y, moved: false };
+
+      const p = boxOf(hit);
+      drag = { id: hit.id, ox: pt.x - p.x, oy: pt.y - p.y, start: pt, moved: false };
       try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
       canvas.style.cursor = 'grabbing';
       e.preventDefault();
@@ -375,11 +416,22 @@
       const w = state.widgets.find(function (x) { return x.id === drag.id; });
       if (!w) return;
       const pt = toDesign(e);
-      const pos = snap(w, pt.x - drag.dx, pt.y - drag.dy);
+
+      if (!drag.moved) {
+        if (Math.abs(pt.x - drag.start.x) + Math.abs(pt.y - drag.start.y) > 3) drag.moved = true;
+        else return;
+      }
+
+      const d = dims();
       const m = LunchFace.measure(ctx, w, state, new Date());
-      w.x = clamp(pos.x, -m.w + 12, SIZE - 12);
-      w.y = clamp(pos.y, -m.h + 12, SIZE - 12);
-      drag.moved = true;
+
+      // 拖动即解除该轴的中心约束
+      if (hasAlign(w, 'h') && Math.abs(pt.x - drag.start.x) > 4) w.align = w.align.replace('h', '');
+      if (hasAlign(w, 'v') && Math.abs(pt.y - drag.start.y) > 4) w.align = w.align.replace('v', '');
+
+      const pos = snap(w, pt.x - drag.ox, pt.y - drag.oy);
+      if (!hasAlign(w, 'h')) w.x = clamp(pos.x, -m.w + 12, d.w - 12);
+      if (!hasAlign(w, 'v')) w.y = clamp(pos.y, -m.h + 12, d.h - 12);
       syncPositionFields();
     });
 
@@ -481,25 +533,40 @@
       }).join('') + '</div>';
   }
 
-  function numberField(prop, label, value, min, max) {
-    return '<label class="num-field"><span>' + label + '</span>' +
-      '<input type="number" data-prop="' + prop + '" value="' + Math.round(value) + '" min="' + min + '" max="' + max + '"></label>';
+  function numberField(prop, label, value, min, max, disabled) {
+    return '<label class="num-field' + (disabled ? ' is-disabled' : '') + '"><span>' + label + '</span>' +
+      '<input type="number" data-prop="' + prop + '" value="' + Math.round(value) + '" min="' + min + '" max="' + max + '"' +
+      (disabled ? ' disabled' : '') + '></label>';
   }
 
   function renderEmptyInspector() {
+    const d = dims();
     return '' +
       '<div class="insp-head">' +
-        '<div><div class="insp-type">画布</div><div class="insp-name">320 × 320 dp</div></div>' +
+        '<div><div class="insp-type">画布</div><div class="insp-name">' + d.w + ' × ' + d.h + ' dp</div></div>' +
       '</div>' +
       '<div class="insp-section">' +
         '<div class="insp-label">表盘名称</div>' +
         '<input class="text-input" type="text" maxlength="18" id="insp-name" value="' + escapeAttr(state.name) + '">' +
       '</div>' +
       '<div class="insp-section">' +
+        '<div class="insp-label">表盘尺寸</div>' +
+        '<div class="preset-row">' +
+          CANVAS_PRESETS.map(function (s) {
+            const active = (d.w === s && d.h === s) ? ' is-active' : '';
+            return '<button type="button" class="btn btn-mini' + active + '" data-canvas="' + s + '">' + s + '</button>';
+          }).join('') +
+        '</div>' +
+        '<div class="insp-row">' +
+          '<label class="num-field"><span>W</span><input type="number" id="canvas-w" value="' + d.w + '" min="80" max="640"></label>' +
+          '<label class="num-field"><span>H</span><input type="number" id="canvas-h" value="' + d.h + '" min="80" max="640"></label>' +
+        '</div>' +
+      '</div>' +
+      '<div class="insp-section">' +
         '<div class="insp-row insp-row-stat">' +
           '<div><span class="stat-num">' + state.widgets.length + '</span><span class="stat-label">控件</span></div>' +
-          '<div><span class="stat-num">320</span><span class="stat-label">画布宽</span></div>' +
-          '<div><span class="stat-num">320</span><span class="stat-label">画布高</span></div>' +
+          '<div><span class="stat-num">' + d.w + '</span><span class="stat-label">画布宽</span></div>' +
+          '<div><span class="stat-num">' + d.h + '</span><span class="stat-label">画布高</span></div>' +
         '</div>' +
       '</div>' +
       '<p class="insp-empty">在画布上选中控件，这里会显示位置、字体、颜色等属性。<br>也可以直接把左侧组件拖到画布上。</p>';
@@ -508,6 +575,8 @@
   function renderWidgetInspector(w) {
     const def = WIDGETS[w.type] || { label: w.type };
     const kind = def.kind;
+    const p = boxOf(w);
+
     let html = '' +
       '<div class="insp-head">' +
         '<div><div class="insp-type">' + def.label + '</div><div class="insp-name">' + w.id + '</div></div>' +
@@ -519,8 +588,15 @@
       '<div class="insp-section">' +
         '<div class="insp-label">位置</div>' +
         '<div class="insp-row">' +
-          numberField('x', 'X', w.x, -200, 400) +
-          numberField('y', 'Y', w.y, -200, 400) +
+          numberField('x', 'X', p.x, -400, 800, hasAlign(w, 'h')) +
+          numberField('y', 'Y', p.y, -400, 800, hasAlign(w, 'v')) +
+        '</div>' +
+      '</div>' +
+      '<div class="insp-section">' +
+        '<div class="insp-label">对齐画布</div>' +
+        '<div class="align-row">' +
+          '<button type="button" class="btn btn-mini' + (hasAlign(w, 'h') ? ' is-active' : '') + '" data-align="h">水平居中</button>' +
+          '<button type="button" class="btn btn-mini' + (hasAlign(w, 'v') ? ' is-active' : '') + '" data-align="v">垂直居中</button>' +
         '</div>' +
       '</div>' +
       '<div class="insp-section">' +
@@ -587,7 +663,7 @@
     if (kind === 'icon' || kind === 'ornament') {
       html += '<div class="insp-section">' +
         '<div class="field-head"><span>尺寸</span><span class="field-val" id="size-val">' + Math.round(w.size) + 'px</span></div>' +
-        '<input type="range" data-prop="size" min="10" max="120" step="1" value="' + Math.round(w.size) + '">' +
+        '<input type="range" data-prop="size" min="10" max="160" step="1" value="' + Math.round(w.size) + '">' +
         '</div>';
     }
 
@@ -602,7 +678,7 @@
     if (kind === 'line') {
       html += '<div class="insp-section">' +
         '<div class="field-head"><span>长度</span><span class="field-val" id="len-val">' + Math.round(w.length) + 'px</span></div>' +
-        '<input type="range" data-prop="length" min="10" max="320" step="1" value="' + Math.round(w.length) + '">' +
+        '<input type="range" data-prop="length" min="10" max="640" step="1" value="' + Math.round(w.length) + '">' +
         '</div>' +
         '<div class="insp-section">' +
         '<div class="field-head"><span>粗细</span><span class="field-val" id="thick-val">' + Math.round(w.size) + 'px</span></div>' +
@@ -639,12 +715,37 @@
       });
     }
 
+    const cw = document.getElementById('canvas-w');
+    const ch = document.getElementById('canvas-h');
+    if (cw && ch) {
+      const apply = function () {
+        const d = dims();
+        const ww = clamp(Number(cw.value) || d.w, 80, 640);
+        const hh = clamp(Number(ch.value) || d.h, 80, 640);
+        setCanvasSize(ww, hh);
+      };
+      cw.addEventListener('change', apply);
+      ch.addEventListener('change', apply);
+    }
+    inspector.querySelectorAll('[data-canvas]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const s = Number(btn.dataset.canvas);
+        setCanvasSize(s, s);
+      });
+    });
+
     inspector.querySelectorAll('[data-act]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         const act = btn.dataset.act;
         if (act === 'delete') deleteSelected();
         else if (act === 'duplicate') duplicateSelected();
         else if (act) layer(act);
+      });
+    });
+
+    inspector.querySelectorAll('[data-align]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        toggleAlign(btn.dataset.align);
       });
     });
 
@@ -687,6 +788,7 @@
         return;
       }
       el.addEventListener('input', function () {
+        if (el.disabled) return;
         let value = el.type === 'checkbox' ? el.checked : el.value;
         if (el.type === 'range' || el.type === 'number') value = Number(value);
         if (prop === 'text') w.text = String(value);
@@ -702,6 +804,10 @@
           const el2 = document.getElementById('tracking-val');
           if (el2) el2.textContent = w.tracking + 'px';
         }
+        if (prop === 'length') {
+          const el2 = document.getElementById('len-val');
+          if (el2) el2.textContent = Math.round(w.length) + 'px';
+        }
         scheduleCommit();
       });
     });
@@ -710,10 +816,31 @@
   function syncPositionFields() {
     const w = selected();
     if (!w) return;
+    const p = boxOf(w);
     const x = inspector.querySelector('input[data-prop="x"]');
     const y = inspector.querySelector('input[data-prop="y"]');
-    if (x) x.value = Math.round(w.x);
-    if (y) y.value = Math.round(w.y);
+    if (x && !x.disabled) x.value = Math.round(p.x);
+    if (y && !y.disabled) y.value = Math.round(p.y);
+  }
+
+  /* ---------- canvas size ---------- */
+
+  function setCanvasSize(w, h) {
+    const d = dims();
+    if (w === d.w && h === d.h) return;
+    const kx = w / d.w;
+    const ky = h / d.h;
+    const ks = Math.min(kx, ky);
+    state.widgets.forEach(function (item) {
+      item.x = Math.round(item.x * kx);
+      item.y = Math.round(item.y * ky);
+      item.size = Math.max(4, Math.round(item.size * ks));
+      if (item.length) item.length = Math.round(item.length * kx);
+    });
+    state.canvas = { w: w, h: h };
+    setupCanvas();
+    syncUI();
+    commit();
   }
 
   /* ---------- background ---------- */
@@ -779,7 +906,7 @@
         const img = new Image();
         img.onload = function () {
           const c = document.createElement('canvas');
-          const max = 640;
+          const max = 720;
           const k = Math.min(1, max / Math.max(img.width, img.height));
           c.width = Math.round(img.width * k);
           c.height = Math.round(img.height * k);
@@ -838,6 +965,11 @@
     document.getElementById('stage-name').textContent = state.name || '未命名表盘';
   }
 
+  function updateStageMeta() {
+    const d = dims();
+    document.getElementById('stage-meta').textContent = d.w + ' × ' + d.h + ' · 拖拽移动 · 方向键微调';
+  }
+
   function syncEmptyHint() {
     emptyHint.style.display = state.widgets.length ? 'none' : 'flex';
   }
@@ -847,6 +979,7 @@
     syncBackgroundUI();
     syncEmptyHint();
     updateStageName();
+    updateStageMeta();
     document.getElementById('demo-battery').value = state.battery;
     document.getElementById('demo-steps').value = state.steps;
     document.getElementById('demo-charging').checked = state.charging;
@@ -872,16 +1005,17 @@
   }
 
   function exportPng() {
+    const d = dims();
     const scale = 3;
     const out = document.createElement('canvas');
-    out.width = SIZE * scale;
-    out.height = SIZE * scale;
+    out.width = d.w * scale;
+    out.height = d.h * scale;
     const g = out.getContext('2d');
     g.scale(scale, scale);
     LunchFace.draw(g, state, new Date(), performance.now() / 1000);
     out.toBlob(function (blob) {
       downloadBlob(blob, 'lunch-' + safeName(state.name) + '.png');
-      toast('PNG 已导出 · 960 × 960');
+      toast('PNG 已导出 · ' + (d.w * scale) + ' × ' + (d.h * scale));
     }, 'image/png');
   }
 
@@ -1057,6 +1191,8 @@
       else if (e.key === 'ArrowDown') dy = step;
       if (dx || dy) {
         e.preventDefault();
+        if (hasAlign(w, 'h')) { const p = boxOf(w); w.x = Math.round(p.x); w.align = w.align.replace('h', ''); }
+        if (hasAlign(w, 'v')) { const p = boxOf(w); w.y = Math.round(p.y); w.align = w.align.replace('v', ''); }
         w.x += dx;
         w.y += dy;
         syncPositionFields();
@@ -1069,6 +1205,7 @@
 
   function init() {
     checkBuild();
+    setupCanvas();
     renderPalette();
     bindCanvas();
     bindBackground();
@@ -1087,7 +1224,6 @@
       else enterFocus();
     });
 
-    const watchEl = document.querySelector('.watch');
     const shapeBtn = document.getElementById('btn-shape');
     const ICON_CIRCLE = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';
     const ICON_SQUARE = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';
@@ -1123,7 +1259,6 @@
       openModal();
     }
 
-    setupCanvas();
     requestAnimationFrame(frame);
   }
 

@@ -6,7 +6,6 @@
 (function (global) {
   'use strict';
 
-  const SIZE = 320;
   const WEEK = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 
   const STACKS = {
@@ -429,32 +428,32 @@
     ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
   }
 
-  function drawBackground(ctx, state) {
+  function drawBackground(ctx, state, W, H) {
     const bg = state.bg || { type: 'solid', color: '#000000' };
     if (bg.type === 'image' && bg.image) {
       const img = getImage(bg.image);
       if (img.complete && img.naturalWidth) {
-        drawCover(ctx, img, 0, 0, SIZE, SIZE);
+        drawCover(ctx, img, 0, 0, W, H);
         return;
       }
       ctx.fillStyle = bg.color || '#000000';
-      ctx.fillRect(0, 0, SIZE, SIZE);
+      ctx.fillRect(0, 0, W, H);
       return;
     }
     if (bg.type === 'gradient') {
       const a = (bg.angle || 0) * Math.PI / 180;
-      const r = SIZE / 2;
+      const r = Math.max(W, H) / 2;
       const dx = Math.cos(a) * r;
       const dy = Math.sin(a) * r;
-      const g = ctx.createLinearGradient(SIZE / 2 - dx, SIZE / 2 - dy, SIZE / 2 + dx, SIZE / 2 + dy);
+      const g = ctx.createLinearGradient(W / 2 - dx, H / 2 - dy, W / 2 + dx, H / 2 + dy);
       g.addColorStop(0, bg.color || '#000000');
       g.addColorStop(1, bg.color2 || '#111111');
       ctx.fillStyle = g;
-      ctx.fillRect(0, 0, SIZE, SIZE);
+      ctx.fillRect(0, 0, W, H);
       return;
     }
     ctx.fillStyle = (bg && bg.color) || '#000000';
-    ctx.fillRect(0, 0, SIZE, SIZE);
+    ctx.fillRect(0, 0, W, H);
   }
 
   /* ---------- widgets ---------- */
@@ -463,31 +462,50 @@
     return w.color || state.fg;
   }
 
+  function dims(state) {
+    const c = state.canvas || {};
+    return {
+      w: Math.max(80, Number(c.w) || 320),
+      h: Math.max(80, Number(c.h) || 320)
+    };
+  }
+
+  function widgetXY(ctx, w, state, date) {
+    const d = dims(state);
+    const m = measure(ctx, w, state, date);
+    let x = w.x;
+    let y = w.y;
+    if (w.align && w.align.indexOf('h') >= 0) x = (d.w - m.w) / 2;
+    if (w.align && w.align.indexOf('v') >= 0) y = (d.h - m.h) / 2;
+    return { x: x, y: y, w: m.w, h: m.h };
+  }
+
   function drawWidget(ctx, w, state, date, now) {
     const color = baseColor(w, state);
     const bgSolid = (state.bg && state.bg.color) || '#000000';
+    const p = widgetXY(ctx, w, state, date);
 
     if (w.type === 'line') {
       ctx.save();
       ctx.fillStyle = color;
-      ctx.fillRect(w.x, w.y, Math.max(1, w.length), Math.max(1, w.size));
+      ctx.fillRect(p.x, p.y, Math.max(1, w.length), Math.max(1, w.size));
       ctx.restore();
       return;
     }
 
     if (w.type === 'batteryIcon') {
-      drawBatteryGlyph(ctx, color, bgSolid, state.battery, state.charging, w.x + w.size / 2, w.y + w.size / 2, w.size);
+      drawBatteryGlyph(ctx, color, bgSolid, state.battery, state.charging, p.x + w.size / 2, p.y + w.size / 2, w.size);
       return;
     }
 
     if (w.type === 'stepsIcon') {
-      drawStepsGlyph(ctx, color, w.x + w.size / 2, w.y + w.size / 2, w.size);
+      drawStepsGlyph(ctx, color, p.x + w.size / 2, p.y + w.size / 2, w.size);
       return;
     }
 
     if (w.type === 'ornament') {
       ctx.save();
-      ctx.translate(w.x + w.size / 2, w.y + w.size / 2);
+      ctx.translate(p.x + w.size / 2, p.y + w.size / 2);
       const k = w.size / 60;
       ctx.scale(k, k);
       if (w.variant === 'ring') drawRingArt(ctx, color, bgSolid, now);
@@ -499,15 +517,16 @@
     const text = textOf(w, state, date);
     if (!text) return;
     if (w.font === 'segment') {
-      drawSegText(ctx, text, w.x, w.y, segMetrics(w.size), color);
+      drawSegText(ctx, text, p.x, p.y, segMetrics(w.size), color);
     } else {
-      drawText(ctx, text, w.x, w.y, w, color);
+      drawText(ctx, text, p.x, p.y, w, color);
     }
   }
 
   function draw(ctx, state, date, now) {
+    const d = dims(state);
     ctx.save();
-    drawBackground(ctx, state);
+    drawBackground(ctx, state, d.w, d.h);
     const widgets = state.widgets || [];
     for (let i = 0; i < widgets.length; i++) {
       drawWidget(ctx, widgets[i], state, date, now || 0);
@@ -516,10 +535,11 @@
   }
 
   global.LunchFace = {
-    SIZE: SIZE,
     TEXT_TYPES: TEXT_TYPES,
+    dims: dims,
     draw: draw,
     measure: measure,
+    widgetXY: widgetXY,
     textOf: textOf,
     timeString: timeString,
     drawBackground: drawBackground,

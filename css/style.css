@@ -406,6 +406,16 @@ input[type="range"]::-moz-range-thumb { width: 13px; height: 13px; border: 0; bo
   font-size: 12px;
   color: #fff;
 }
+.num-field.is-disabled { opacity: 0.45; }
+.num-field.is-disabled input { color: var(--muted); }
+
+.preset-row { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+.align-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.btn-mini.is-active {
+  border-color: rgba(216, 255, 69, 0.55);
+  background: rgba(216, 255, 69, 0.1);
+  color: var(--lime);
+}
 
 .layer-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
 

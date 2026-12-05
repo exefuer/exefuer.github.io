@@ -17,28 +17,29 @@
 1. **加控件**：从左侧把「时间 / 电量 / 步数 / 日期 / 星期 / 文本 / 电量图标 / 步数图标 / 装饰 / 分割线」拖到画布上，或直接点击组件（默认放在画布中心）。
 2. **摆位置**：拖动控件移动，靠近画布中线会自动吸附并显示参考线；选中后用方向键 1px 微调（`Shift` + 方向键 10px）。
 3. **改属性**：右侧面板可以改 X / Y、字号、字体（七段 / 等宽 / 无衬线 / 衬线）、字重、字距、颜色、层级；图标类可以改尺寸，分割线可以改长度和粗细。
-4. **背景**：纯色、线性渐变（双色 + 角度）、图片（自动压缩后存在浏览器里）。
-5. **快捷键**：`Delete` 删除、`Ctrl+D` 复制、`Ctrl+Z` 撤销、`Ctrl+Shift+Z` 重做、`Esc` 取消选择。
-6. **导出**：`下载 PNG` 出 960 × 960 图；`导出工程` 出 `watchface_config.xml`、`layout_watchface.xml`、`WatchFaceImpl.java`、渐变背景 drawable 和接入步骤。
+4. **表盘尺寸**：没选中控件时，右侧面板可以在 320 / 360 / 390 / 454 / 466 之间切换，也可以自定义 W / H。
+5. **对称布局**：选中控件后点「水平居中 / 垂直居中」，画布两侧会出现双向尺寸线（间距相等），导出的 XML 用 `layout_gravity="center"` 定位，换分辨率也保持对称。
+6. **背景**：纯色、线性渐变（双色 + 角度）、图片（自动压缩后存在浏览器里）。
+7. **快捷键**：`Delete` 删除、`Ctrl+D` 复制、`Ctrl+Z` 撤销、`Ctrl+Shift+Z` 重做、`Esc` 取消选择。
+8. **导出**：`下载 PNG` 按画布尺寸 ×3 出图；`导出工程` 出 `watchface_config.xml`、`layout_watchface.xml`、`WatchFaceImpl.java`、渐变背景 drawable 和接入步骤。
 
 ## 坐标 → XML
 
-画布是 320 × 320，1 画布像素 = 1dp。每个控件导出成 `FrameLayout` 里绝对定位的子 View：
+画布尺寸可调（默认 320 × 320），1 画布像素 = 1dp。控件导出成 `FrameLayout` 里的子 View：
 
 ```xml
 <TextView
     android:id="@+id/tv_time_1"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:layout_gravity="top|start"
-    android:layout_marginLeft="33dp"
-    android:layout_marginTop="112dp"
+    android:layout_gravity="center"
     android:text="12:00"
     android:textColor="#FFFFFF"
     android:textSize="64sp" />
 ```
 
-`layout_marginLeft/Top` 就是右侧面板里的 X / Y，拖动控件就是在改这两个值。
+- 居中（水平 / 垂直 / 都居中）→ `layout_gravity="center_horizontal / center_vertical / center"`，**不生成 margin**，左右间距天然相等
+- 未居中 → `layout_gravity="top|start"` + `layout_marginLeft/Top`，对应右侧面板的 X / Y
 
 ## 目录
 
