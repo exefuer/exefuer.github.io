@@ -1,159 +1,268 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>彩色渐变立方体</title>
-<style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body { height: 100%; }
-
-  body {
-    display: grid;
-    place-items: center;
-    background: radial-gradient(circle at 50% 40%, #17172b 0%, #0a0a14 55%, #000 100%);
-    overflow: hidden;
-    cursor: grab;
-    user-select: none;
-    -webkit-user-select: none;
-  }
-  body.dragging { cursor: grabbing; }
-
-  /* 3D 舞台：提供透视 */
-  .scene {
-    width: 220px;
-    height: 220px;
-    perspective: 1000px;
-    touch-action: none;
-  }
-
-  /* 立方体本体 */
-  .cube {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    transform-style: preserve-3d;
-    will-change: transform;
-  }
-
-  /* 六个面 */
-  .face {
-    position: absolute;
-    inset: 0;
-    border-radius: 12px;
-    opacity: 0.93;
-    box-shadow:
-      inset 0 0 0 1px rgba(255, 255, 255, 0.28),
-      inset 0 0 45px rgba(255, 255, 255, 0.25);
-  }
-
-  /* 每个面加一层光照高光 */
-  .face::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: linear-gradient(
-      160deg,
-      rgba(255, 255, 255, 0.45) 0%,
-      rgba(255, 255, 255, 0) 45%,
-      rgba(0, 0, 0, 0.22) 100%
-    );
-    pointer-events: none;
-  }
-
-  /* 半边长 = 110px */
-  .front  { transform: translateZ(110px);            background: linear-gradient(135deg, #ff0f7b, #f89b29); }
-  .back   { transform: rotateY(180deg) translateZ(110px); background: linear-gradient(135deg, #00c6ff, #0072ff); }
-  .right  { transform: rotateY(90deg)  translateZ(110px); background: linear-gradient(135deg, #b721ff, #21d4fd); }
-  .left   { transform: rotateY(-90deg) translateZ(110px); background: linear-gradient(135deg, #00f5a0, #00d9f5); }
-  .top    { transform: rotateX(90deg)  translateZ(110px); background: linear-gradient(135deg, #f9d423, #ff4e50); }
-  .bottom { transform: rotateX(-90deg) translateZ(110px); background: linear-gradient(135deg, #7f00ff, #e100ff); }
-
-  /* 操作提示 */
-  .hint {
-    position: fixed;
-    bottom: 32px;
-    left: 50%;
-    transform: translateX(-50%);
-    color: rgba(255, 255, 255, 0.45);
-    font: 13px/1.6 system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
-    letter-spacing: 0.15em;
-    pointer-events: none;
-    white-space: nowrap;
-  }
-</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lunch 表盘工坊 · Watch Face Studio</title>
+<meta name="description" content="在浏览器里设计 Lunch 表盘：实时预览、导出 PNG 与 Android 工程文件。">
+<meta name="theme-color" content="#08080a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230b0b0e'/%3E%3Ccircle cx='12' cy='12' r='7.2' fill='none' stroke='%23d8ff45' stroke-width='1.6'/%3E%3Cpath d='M12 8v4.4l2.8 1.7' fill='none' stroke='%23d8ff45' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+<div class="app">
 
-  <div class="scene">
-    <div class="cube">
-      <div class="face front"></div>
-      <div class="face back"></div>
-      <div class="face right"></div>
-      <div class="face left"></div>
-      <div class="face top"></div>
-      <div class="face bottom"></div>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.4"/>
+        <path d="M12 7.4V12l3.1 1.9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+        <circle cx="12" cy="12" r="1.1" fill="currentColor"/>
+      </svg>
+      <div class="brand-text">
+        <span class="brand-name">LUNCH</span>
+        <span class="brand-sub">表盘工坊</span>
+      </div>
     </div>
+    <div class="topbar-right">
+      <span class="repo-chip">dudu-cyan / Lunch</span>
+      <a class="btn btn-ghost" href="https://github.com/dudu-cyan/Lunch" target="_blank" rel="noreferrer">源码仓库</a>
+      <button class="btn btn-primary" id="btn-export" type="button">导出工程</button>
+    </div>
+  </header>
+
+  <main class="layout">
+
+    <aside class="panel" id="panel">
+      <div class="panel-inner">
+
+        <section class="group">
+          <div class="group-head">
+            <h2>预设</h2>
+            <span class="group-note" id="preset-note">5 套</span>
+          </div>
+          <div class="presets" id="presets"></div>
+        </section>
+
+        <section class="group">
+          <div class="group-head"><h2>显示内容</h2><span class="group-note">View 组件</span></div>
+          <div class="switch-list">
+            <label class="switch-row">
+              <span class="switch-label">电量</span>
+              <input type="checkbox" data-bind="showBattery">
+              <span class="switch-track"><span class="switch-knob"></span></span>
+            </label>
+            <label class="switch-row">
+              <span class="switch-label">步数</span>
+              <input type="checkbox" data-bind="showSteps">
+              <span class="switch-track"><span class="switch-knob"></span></span>
+            </label>
+            <label class="switch-row">
+              <span class="switch-label">日期</span>
+              <input type="checkbox" data-bind="showDate">
+              <span class="switch-track"><span class="switch-knob"></span></span>
+            </label>
+            <label class="switch-row">
+              <span class="switch-label">星期</span>
+              <input type="checkbox" data-bind="showWeek">
+              <span class="switch-track"><span class="switch-knob"></span></span>
+            </label>
+            <label class="switch-row">
+              <span class="switch-label">装饰图形</span>
+              <input type="checkbox" data-bind="showOrnament">
+              <span class="switch-track"><span class="switch-knob"></span></span>
+            </label>
+          </div>
+        </section>
+
+        <section class="group">
+          <div class="group-head"><h2>外观</h2></div>
+
+          <div class="field">
+            <div class="field-head"><span>表盘名称</span><span class="field-val">watchface_config</span></div>
+            <input class="text-input" type="text" maxlength="18" data-bind="name" placeholder="数码太空人">
+          </div>
+
+          <div class="color-grid">
+            <label class="color-item">
+              <span>前景</span>
+              <input type="color" data-bind="fg">
+              <code data-hex="fg">#FFFFFF</code>
+            </label>
+            <label class="color-item">
+              <span>背景</span>
+              <input type="color" data-bind="bg">
+              <code data-hex="bg">#000000</code>
+            </label>
+            <label class="color-item">
+              <span>点缀</span>
+              <input type="color" data-bind="accent">
+              <code data-hex="accent">#FFFFFF</code>
+            </label>
+          </div>
+
+          <div class="field">
+            <div class="field-head"><span>时间字体</span></div>
+            <div class="seg" data-seg="timeStyle">
+              <button type="button" data-value="segment">七段数码</button>
+              <button type="button" data-value="mono">等宽</button>
+              <button type="button" data-value="sans">无衬线</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-head"><span>时间字号</span><span class="field-val" data-out="timeScale">1.00×</span></div>
+            <input type="range" min="0.7" max="1.3" step="0.01" data-bind="timeScale">
+          </div>
+
+          <div class="field">
+            <div class="field-head"><span>分割线</span></div>
+            <div class="seg" data-seg="divider">
+              <button type="button" data-value="thin">细线</button>
+              <button type="button" data-value="thick">粗线</button>
+              <button type="button" data-value="none">无</button>
+            </div>
+          </div>
+
+          <div class="switch-list">
+            <label class="switch-row">
+              <span class="switch-label">星空背景</span>
+              <input type="checkbox" data-bind="showStars">
+              <span class="switch-track"><span class="switch-knob"></span></span>
+            </label>
+            <label class="switch-row">
+              <span class="switch-label">扫描线</span>
+              <input type="checkbox" data-bind="scanlines">
+              <span class="switch-track"><span class="switch-knob"></span></span>
+            </label>
+            <label class="switch-row">
+              <span class="switch-label">发光描边</span>
+              <input type="checkbox" data-bind="glow">
+              <span class="switch-track"><span class="switch-knob"></span></span>
+            </label>
+          </div>
+        </section>
+
+        <section class="group">
+          <div class="group-head"><h2>时间与数据</h2><span class="group-note">演示值</span></div>
+
+          <div class="switch-list">
+            <label class="switch-row">
+              <span class="switch-label">24 小时制</span>
+              <input type="checkbox" data-bind="hour24">
+              <span class="switch-track"><span class="switch-knob"></span></span>
+            </label>
+            <label class="switch-row">
+              <span class="switch-label">显示秒</span>
+              <input type="checkbox" data-bind="showSeconds">
+              <span class="switch-track"><span class="switch-knob"></span></span>
+            </label>
+            <label class="switch-row">
+              <span class="switch-label">充电中</span>
+              <input type="checkbox" data-bind="charging">
+              <span class="switch-track"><span class="switch-knob"></span></span>
+            </label>
+          </div>
+
+          <div class="field">
+            <div class="field-head"><span>电量</span><span class="field-val" data-out="battery">86%</span></div>
+            <input type="range" min="0" max="100" step="1" data-bind="battery">
+          </div>
+
+          <div class="field">
+            <div class="field-head"><span>步数</span><span class="field-val" data-out="steps">6,432</span></div>
+            <input type="range" min="0" max="30000" step="64" data-bind="steps">
+          </div>
+
+          <div class="field">
+            <div class="field-head"><span>装饰样式</span></div>
+            <div class="seg" data-seg="ornament">
+              <button type="button" data-value="astro">太空人</button>
+              <button type="button" data-value="ring">星环</button>
+              <button type="button" data-value="none">无</button>
+            </div>
+          </div>
+        </section>
+
+        <footer class="panel-foot">
+          <button class="btn btn-ghost btn-block" id="btn-reset" type="button">恢复默认</button>
+          <p class="foot-note">设计保存在本地浏览器 · 参考 Lunch 表盘文档</p>
+        </footer>
+
+      </div>
+    </aside>
+
+    <section class="stage" id="stage">
+      <div class="stage-grain" aria-hidden="true"></div>
+      <div class="live-chip"><i></i>LIVE 实时预览</div>
+      <div class="stage-inner">
+
+        <div class="watch-wrap">
+          <div class="watch">
+            <canvas id="face" width="320" height="320"></canvas>
+            <div class="watch-glass" aria-hidden="true"></div>
+          </div>
+          <div class="crown" aria-hidden="true"></div>
+        </div>
+
+        <div class="stage-info">
+          <div class="stage-name" id="stage-name">数码太空人</div>
+          <div class="stage-meta" id="stage-meta">320 × 320 · 实时渲染 · 长按可更换</div>
+        </div>
+
+        <div class="stage-actions">
+          <button class="btn" id="btn-png" type="button">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8m0 0 3-3m-3 3L5 7M3 12.5h10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            下载 PNG
+          </button>
+          <button class="btn" id="btn-shape" type="button">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+            圆形预览
+          </button>
+          <button class="btn" id="btn-focus" type="button">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2H2v4M10 2h4v4M6 14H2v-4M10 14h4v-4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+            全屏预览
+          </button>
+        </div>
+
+        <p class="stage-hint">左滑看通知 · 右滑开设置 · 长按换表盘</p>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <header class="modal-head">
+      <div>
+        <h3 id="modal-title">导出工程</h3>
+        <p>把当前设计映射为 Lunch 表盘工程文件</p>
+      </div>
+      <button class="icon-btn" type="button" data-close aria-label="关闭">✕</button>
+    </header>
+    <nav class="tabs" id="export-tabs"></nav>
+    <div class="code-area">
+      <div class="code-meta">
+        <span id="code-file" class="code-file"></span>
+        <span class="code-actions">
+          <button class="btn btn-mini" id="btn-copy" type="button">复制</button>
+          <button class="btn btn-mini" id="btn-dl" type="button">下载</button>
+        </span>
+      </div>
+      <pre class="code-body"><code id="code-body"></code></pre>
+    </div>
+    <footer class="modal-foot">
+      文件结构参考仓库 <code>watchface-example</code>，包名按自己的项目替换即可。
+    </footer>
   </div>
+</div>
 
-  <div class="hint">拖动可自由旋转 · 松手自动旋转</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script>
-  const scene = document.querySelector('.scene');
-  const cube  = document.querySelector('.cube');
-
-  let rotY   = -30;    // 绕 Y 轴的总旋转角
-  let tiltX  = -18;    // 基础俯仰角
-  let dragX  = 0;      // 鼠标拖拽产生的俯仰偏移
-  let dragY  = 0;      // 鼠标拖拽产生的水平偏移
-  let dragging = false;
-  let lastX = 0, lastY = 0;
-  let lastT = performance.now();
-
-  /* 主循环：requestAnimationFrame 驱动旋转 */
-  function tick(t) {
-    const dt = Math.min((t - lastT) / 16.667, 3); // 以“帧”为单位，防止切后台后跳变
-    lastT = t;
-
-    if (!dragging) rotY += 0.45 * dt;  // 自动旋转（约 27°/秒）
-
-    const x = tiltX + dragX;
-    const y = rotY + dragY;
-    cube.style.transform = `rotateX(${x.toFixed(2)}deg) rotateY(${y.toFixed(2)}deg)`;
-
-    requestAnimationFrame(tick);
-  }
-  requestAnimationFrame(tick);
-
-  /* 拖拽交互 */
-  scene.addEventListener('pointerdown', (e) => {
-    dragging = true;
-    lastX = e.clientX;
-    lastY = e.clientY;
-    document.body.classList.add('dragging');
-    scene.setPointerCapture(e.pointerId);
-  });
-
-  scene.addEventListener('pointermove', (e) => {
-    if (!dragging) return;
-    dragY += (e.clientX - lastX) * 0.45;
-    dragX -= (e.clientY - lastY) * 0.45;
-    dragX = Math.max(-75, Math.min(75, dragX)); // 限制俯仰范围
-    lastX = e.clientX;
-    lastY = e.clientY;
-  });
-
-  function endDrag(e) {
-    if (!dragging) return;
-    dragging = false;
-    document.body.classList.remove('dragging');
-    if (e && e.pointerId !== undefined && scene.hasPointerCapture(e.pointerId)) {
-      scene.releasePointerCapture(e.pointerId);
-    }
-  }
-  scene.addEventListener('pointerup', endDrag);
-  scene.addEventListener('pointercancel', endDrag);
-</script>
+<script src="js/face.js"></script>
+<script src="js/codegen.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>
