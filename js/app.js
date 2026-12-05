@@ -6,15 +6,15 @@
   'use strict';
 
   const STORAGE_KEY = 'lunch-face-studio-v2';
-  const BUILD = '12';
+  const BUILD = '13';
 
   const WIDGETS = {
-    time: { label: '时间', preview: '12:00', kind: 'text', size: 86, font: 'segment', prefix: 'tv_time', x: 45, y: 116 },
-    battery: { label: '电量', preview: '86%', kind: 'text', size: 22, font: 'segment', prefix: 'tv_battery', x: 26, y: 24 },
-    steps: { label: '步数', preview: '6432', kind: 'text', size: 22, font: 'segment', prefix: 'tv_steps', x: 196, y: 24 },
-    date: { label: '日期', preview: '12-05', kind: 'text', size: 22, font: 'segment', prefix: 'tv_date', x: 26, y: 278 },
-    week: { label: '星期', preview: 'SAT', kind: 'text', size: 19, font: 'mono', prefix: 'tv_week', x: 236, y: 280 },
-    text: { label: '文本', preview: 'Aa', kind: 'text', size: 26, font: 'sans', prefix: 'tv_text', x: 120, y: 148, text: 'LUNCH' },
+    time: { label: '时间', preview: '12:00', kind: 'text', size: 86, prefix: 'tv_time', x: 45, y: 116 },
+    battery: { label: '电量', preview: '86%', kind: 'text', size: 22, prefix: 'tv_battery', x: 26, y: 24 },
+    steps: { label: '步数', preview: '6432', kind: 'text', size: 22, prefix: 'tv_steps', x: 196, y: 24 },
+    date: { label: '日期', preview: '12-05', kind: 'text', size: 22, prefix: 'tv_date', x: 26, y: 278 },
+    week: { label: '星期', preview: 'SAT', kind: 'text', size: 19, prefix: 'tv_week', x: 236, y: 280 },
+    text: { label: '文本', preview: 'Aa', kind: 'text', size: 26, prefix: 'tv_text', x: 120, y: 148, text: 'LUNCH' },
     batteryIcon: {
       label: '电量图标', preview: '◫', kind: 'icon', size: 22, prefix: 'iv_battery', x: 8, y: 20,
       svg: '<svg viewBox="0 0 24 24" width="18" height="18"><rect x="2" y="7" width="16.5" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="4.5" y="9.5" width="9" height="5" rx="1" fill="currentColor"/><rect x="20" y="10" width="2.4" height="4" rx="1" fill="currentColor"/></svg>'
@@ -34,6 +34,7 @@
     fg: '#FFFFFF',
     bg: { type: 'solid', color: '#000000', color2: '#141414', angle: 135, image: null },
     canvas: { w: 320, h: 320 },
+    fonts: {},
     widgets: [],
     hour24: true,
     showSeconds: false,
@@ -50,6 +51,10 @@
   const watchEl = document.querySelector('.watch');
 
   let state = loadState();
+  Object.keys(state.fonts || {}).forEach(function (id) {
+    const f = state.fonts[id];
+    if (f && f.data) LunchFace.registerFont(id, f.data);
+  });
   let selectedId = null;
   let dpr = 1;
   let drag = null;
@@ -77,6 +82,7 @@
     s.canvas = Object.assign({}, DEFAULTS.canvas, s.canvas || {});
     s.canvas.w = Math.max(80, Number(s.canvas.w) || 320);
     s.canvas.h = Math.max(80, Number(s.canvas.h) || 320);
+    s.fonts = (s.fonts && typeof s.fonts === 'object') ? s.fonts : {};
     s.widgets = Array.isArray(s.widgets) ? s.widgets : [];
     s.widgets.forEach(function (w) {
       w.x = Number(w.x) || 0;
@@ -84,7 +90,7 @@
       w.size = Number(w.size) || 20;
       if (w.color === undefined) w.color = '';
       if (w.tracking === undefined) w.tracking = 0;
-      if (w.weight === undefined) w.weight = 400;
+      if (w.fontId === undefined) w.fontId = '';
       if (w.align === undefined) w.align = '';
     });
     return s;
@@ -197,6 +203,69 @@
     commit();
   }
 
+  /* ---------- fonts ---------- */
+
+  let fontInput = null;
+
+  function safeFontName(filename) {
+    const dot = String(filename).lastIndexOf('.');
+    const base = (dot > 0 ? filename.slice(0, dot) : filename)
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 28) || 'font';
+    let ext = dot > 0 ? filename.slice(dot + 1).toLowerCase() : 'ttf';
+    if (['ttf', 'otf', 'woff', 'woff2'].indexOf(ext) < 0) ext = 'ttf';
+    return base + '.' + ext;
+  }
+
+  function getFontInput() {
+    if (!fontInput) {
+      fontInput = document.createElement('input');
+      fontInput.type = 'file';
+      fontInput.accept = '.ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2';
+      fontInput.style.display = 'none';
+      document.body.appendChild(fontInput);
+    }
+    return fontInput;
+  }
+
+  function pickFont(w) {
+    const input = getFontInput();
+    input.value = '';
+    input.onchange = function () {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      if (file.size > 3 * 1024 * 1024) {
+        toast('字体超过 3MB，可能存不进浏览器本地缓存');
+      }
+      const reader = new FileReader();
+      reader.onload = function () {
+        const data = String(reader.result);
+        const id = 'f' + Date.now().toString(36) + Math.floor(Math.random() * 10000).toString(36);
+        state.fonts[id] = { name: safeFontName(file.name), data: data };
+        w.fontId = id;
+        LunchFace.registerFont(id, data);
+        syncInspector();
+        commit();
+        toast('已应用字体 ' + state.fonts[id].name);
+      };
+      reader.readAsDataURL(file);
+    };
+    input.click();
+  }
+
+  function removeFont(w) {
+    const id = w.fontId;
+    w.fontId = '';
+    if (id) {
+      const used = state.widgets.some(function (x) { return x.fontId === id; });
+      if (!used) delete state.fonts[id];
+    }
+    syncInspector();
+    commit();
+  }
+
   /* ---------- widgets ---------- */
 
   function addWidget(type, x, y, centered) {
@@ -209,14 +278,13 @@
       x: 0,
       y: 0,
       size: def.size,
-      font: def.font || 'sans',
-      weight: 400,
       tracking: 0,
       color: '',
+      fontId: '',
       align: ''
     };
     if (type === 'text') w.text = def.text;
-    if (type === 'line') { w.length = def.length; w.font = undefined; }
+    if (type === 'line') w.length = def.length;
     if (type === 'ornament') w.variant = 'astro';
 
     const m = LunchFace.measure(ctx, w, state, new Date());
@@ -611,36 +679,30 @@
       '</div>';
 
     if (kind === 'text') {
-      const isSeg = w.font === 'segment';
-      html += '<div class="insp-section"><div class="insp-label">字体</div>' +
-        segControl('font', [
-          { value: 'segment', label: '七段' },
-          { value: 'mono', label: '等宽' },
-          { value: 'sans', label: '无衬线' },
-          { value: 'serif', label: '衬线' }
-        ], w.font) + '</div>';
-
-      if (!isSeg) {
-        html += '<div class="insp-section"><div class="insp-label">字重</div>' +
-          segControl('weight', [
-            { value: '300', label: '细' },
-            { value: '400', label: '常规' },
-            { value: '600', label: '中粗' },
-            { value: '700', label: '粗' }
-          ], String(w.weight || 400)) + '</div>';
+      const record = w.fontId && state.fonts[w.fontId];
+      html += '<div class="insp-section"><div class="insp-label">字体</div>';
+      if (record) {
+        html += '<div class="font-file">' +
+          '<span class="font-name">' + escapeAttr(record.name) + '</span>' +
+          '<button type="button" class="btn btn-mini" data-font="replace">更换</button>' +
+          '<button type="button" class="btn btn-mini" data-font="remove">移除</button>' +
+          '</div>' +
+          '<p class="font-hint">只用于网页预览，导出不会打包字体。<br>请把 <code>' + escapeAttr(record.name) + '</code> 放到 <code>app/src/main/assets/fonts/</code>。</p>';
+      } else {
+        html += '<button type="button" class="btn btn-block" data-font="upload">上传字体（.ttf / .otf / .woff）</button>' +
+          '<p class="font-hint">上传后立即预览；字体不会打进导出工程，<br>需要自己放进 <code>assets/fonts/</code> 并在代码里引用。</p>';
       }
+      html += '</div>';
 
       html += '<div class="insp-section">' +
         '<div class="field-head"><span>字号</span><span class="field-val" id="size-val">' + Math.round(w.size) + 'px</span></div>' +
         '<input type="range" data-prop="size" min="8" max="150" step="1" value="' + Math.round(w.size) + '">' +
         '</div>';
 
-      if (!isSeg) {
-        html += '<div class="insp-section">' +
-          '<div class="field-head"><span>字距</span><span class="field-val" id="tracking-val">' + (w.tracking || 0) + 'px</span></div>' +
-          '<input type="range" data-prop="tracking" min="0" max="16" step="0.5" value="' + (w.tracking || 0) + '">' +
-          '</div>';
-      }
+      html += '<div class="insp-section">' +
+        '<div class="field-head"><span>字距</span><span class="field-val" id="tracking-val">' + (w.tracking || 0) + 'px</span></div>' +
+        '<input type="range" data-prop="tracking" min="0" max="16" step="0.5" value="' + (w.tracking || 0) + '">' +
+        '</div>';
 
       if (w.type === 'text') {
         html += '<div class="insp-section"><div class="insp-label">内容</div>' +
@@ -754,12 +816,18 @@
       const prop = seg.dataset.seg;
       seg.querySelectorAll('button').forEach(function (btn) {
         btn.addEventListener('click', function () {
-          const value = btn.dataset.value;
-          if (prop === 'weight') w.weight = Number(value);
-          else w[prop] = value;
+          w[prop] = btn.dataset.value;
           syncInspector();
           scheduleCommit();
         });
+      });
+    });
+
+    inspector.querySelectorAll('[data-font]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const act = btn.dataset.font;
+        if (act === 'remove') removeFont(w);
+        else pickFont(w);
       });
     });
 
@@ -1054,10 +1122,16 @@
   /* ---------- export tips ---------- */
 
   function renderTips() {
-    const seg = state.widgets.filter(function (w) { return w.font === 'segment'; }).length;
     const has = function (type) {
       return state.widgets.some(function (w) { return w.type === type; });
     };
+
+    const fontNames = [];
+    state.widgets.forEach(function (w) {
+      if (w.fontId && state.fonts[w.fontId] && fontNames.indexOf(state.fonts[w.fontId].name) < 0) {
+        fontNames.push(state.fonts[w.fontId].name);
+      }
+    });
 
     const images = ['preview.png'];
     if (has('batteryIcon')) { images.push('battery.png', 'charging.png'); }
@@ -1067,8 +1141,8 @@
 
     const items = [];
     items.push('包名：<code>com.dudu.watchface.mine</code> 要改成你自己的（Java 和 watchface_config.xml 两处）');
-    if (seg) {
-      items.push('字体：七段字体要自己放到 <code>assets/fonts/DS-DIGI-1.ttf</code>，代码里已生成 applySegmentFont');
+    if (fontNames.length) {
+      items.push('字体：<code>' + fontNames.join(' / ') + '</code> 要自己放进 <code>app/src/main/assets/fonts/</code>（代码里已生成 applyFont）');
     }
     items.push('图片：<code>' + images.join(' / ') + '</code> 要自己放进 <code>res/drawable/</code>，文件名全小写');
 

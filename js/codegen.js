@@ -6,7 +6,7 @@
   'use strict';
 
   const PKG = 'com.dudu.watchface.mine';
-  const BUILD = '12';
+  const BUILD = '13';
 
   function escXml(str) {
     return String(str == null ? '' : str)
@@ -36,11 +36,17 @@
     return id.replace(/_([a-z0-9])/g, function (m, c) { return c.toUpperCase(); });
   }
 
-  function fontFamily(w) {
-    if (w.font === 'mono') return 'monospace';
-    if (w.font === 'serif') return 'serif';
-    if (w.font === 'sans') return 'sans-serif';
-    return null;
+  function fontList(state) {
+    const fonts = state.fonts || {};
+    const map = {};
+    (state.widgets || []).forEach(function (w) {
+      if (!w.fontId || !fonts[w.fontId]) return;
+      if (!map[w.fontId]) {
+        map[w.fontId] = { id: w.fontId, name: fonts[w.fontId].name, widgets: [] };
+      }
+      map[w.fontId].widgets.push(w);
+    });
+    return Object.keys(map).map(function (k) { return map[k]; });
   }
 
   function bgColor(state) {
@@ -109,9 +115,8 @@
       return L;
     }
 
-    const family = fontFamily(w);
     const textSize = Math.max(1, Math.round(w.size * 0.74));
-    const spacing = (!family || w.font === 'segment' || !w.tracking) ? 0 : w.tracking / w.size;
+    const spacing = (!w.tracking) ? 0 : w.tracking / w.size;
 
     L.push('<TextView');
     L.push('    android:id="@+id/' + w.id + '"');
@@ -119,16 +124,12 @@
     L.push('    android:layout_height="wrap_content"');
     L.push('    android:layout_gravity="' + gravity + '"');
     L.push.apply(L, margins);
-    if (family) L.push('    android:fontFamily="' + family + '"');
     L.push('    android:includeFontPadding="false"');
     if (spacing > 0) L.push('    android:letterSpacing="' + spacing.toFixed(3) + '"');
     L.push('    android:text="' + escXml(sampleText(w, state)) + '"');
     L.push('    android:textColor="' + colorValue + '"');
-    L.push('    android:textSize="' + textSize + 'sp"' + ((w.weight || 400) >= 600 ? '\n    android:textStyle="bold"' : '') + ' />');
+    L.push('    android:textSize="' + textSize + 'sp" />');
 
-    if (w.font === 'segment') {
-      L.splice(0, 0, '<!-- 七段数字：把 DS-DIGI 字体放进 assets/fonts，用 Typeface 设置到 ' + w.id + ' -->');
-    }
     return L;
   }
 
@@ -251,8 +252,8 @@
 
     const needBatteryManager = batteryWidgets.length > 0 || batteryIcons.length > 0;
     const needImageView = images.length > 0;
-    const segWidgets = texts.filter(function (w) { return w.font === 'segment'; });
-    const needTypeface = segWidgets.length > 0;
+    const fonts = fontList(state);
+    const needTypeface = fonts.length > 0;
 
     const imports = [
       'import android.content.Context;',
@@ -300,8 +301,10 @@
     body.push('    public void initView() {');
     body.push('        LayoutInflater.from(getContext()).inflate(R.layout.layout_watchface, this);');
     if (finds.length) body.push(finds.join('\n'));
-    segWidgets.forEach(function (w) {
-      body.push('        applySegmentFont(' + camel(w.id) + ');');
+    fonts.forEach(function (font) {
+      font.widgets.forEach(function (w) {
+        body.push('        applyFont(' + camel(w.id) + ', "fonts/' + font.name + '");');
+      });
     });
     body.push('    }');
 
@@ -320,13 +323,13 @@
 
     if (needTypeface) {
       body.push('');
-      body.push('    /** 七段字体放在 assets/fonts/DS-DIGI-1.ttf；没放时会自动回退系统字体 */');
-      body.push('    private void applySegmentFont(TextView view) {');
+      body.push('    /** 字体文件需要自己放进 assets/fonts/；没放时会回退系统字体 */');
+      body.push('    private void applyFont(TextView view, String assetPath) {');
       body.push('        try {');
-      body.push('            Typeface tf = Typeface.createFromAsset(getContext().getAssets(), "fonts/DS-DIGI-1.ttf");');
+      body.push('            Typeface tf = Typeface.createFromAsset(getContext().getAssets(), assetPath);');
       body.push('            view.setTypeface(tf);');
       body.push('        } catch (Exception ignored) {');
-      body.push('            // 没有字体文件也能正常显示，只是变成普通字体');
+      body.push('            // 字体缺省时保持系统字体');
       body.push('        }');
       body.push('    }');
     }
@@ -364,7 +367,12 @@
     const widgets = state.widgets || [];
     const bg = state.bg || { type: 'solid' };
 
-    const seg = widgets.filter(function (w) { return w.font === 'segment'; });
+    const usedFonts = [];
+    Object.keys(state.fonts || {}).forEach(function (id) {
+      const used = widgets.filter(function (w) { return w.fontId === id; });
+      if (used.length) usedFonts.push({ name: state.fonts[id].name, widgets: used });
+    });
+
     const iconOf = function (type) {
       return widgets.filter(function (w) { return w.type === type; })[0];
     };
@@ -388,29 +396,29 @@
 
     add('一、字体');
     add('--------');
-    if (seg.length) {
-      add('这份设计用到七段数码字体的控件：');
-      seg.forEach(function (w) {
-        add('  · ' + w.id + '（' + (names[w.type] || w.type) + '）');
+    if (usedFonts.length) {
+      add('这份设计里上传并使用的字体：');
+      usedFonts.forEach(function (f) {
+        add('  · ' + f.name);
+        f.widgets.forEach(function (w) {
+          add('      用在 ' + w.id + '（' + (names[w.type] || w.type) + '）');
+        });
       });
       add('');
-      add('七段字体不是系统字体，要放文件：');
-      add('  1. 把字体（例如 DS-DIGI-1.ttf）放到：');
-      add('     app/src/main/assets/fonts/DS-DIGI-1.ttf');
-      add('  2. 代码里这样引用（生成的 WatchFaceImpl 已经写好 applySegmentFont，可直接用）：');
-      add('       Typeface tf = Typeface.createFromAsset(getContext().getAssets(), "fonts/DS-DIGI-1.ttf");');
-      add('       tvTime1.setTypeface(tf);');
-      add('  3. 想换字体文件名，改 applySegmentFont 里的路径即可。');
-      add('  4. 没放字体文件时会 catch 住并回退系统字体，不会崩溃。');
-      add('  5. XML 里的 textSize 是按普通字体估的，套上七段字体后可以再微调 1~4sp。');
+      add('字体文件不会自动打包，需要自己放：');
+      add('  app/src/main/assets/fonts/  ← 把上面的 .ttf / .otf 文件放进去');
+      add('');
+      add('代码里这样引用（生成的 WatchFaceImpl 已经写好 applyFont，可直接用）：');
+      add('  Typeface tf = Typeface.createFromAsset(getContext().getAssets(), "fonts/' + usedFonts[0].name + '");');
+      add('  tvTime1.setTypeface(tf);');
+      add('');
+      add('  · 文件名必须和上面一致；改了名字就同步改 applyFont 调用里的路径。');
+      add('  · 没放字体文件时会 catch 住并回退系统字体，不会崩溃。');
+      add('  · XML 里的 textSize 是按默认字体估的，套上自定义字体后可以再微调 1~4sp。');
     } else {
-      add('这份设计没有用到七段字体。');
+      add('这份设计没有使用上传字体，文字用系统默认字体，不需要放字体文件。');
+      add('想用其它字体：在画布上选中文字控件 → 字体 → 上传字体。');
     }
-    add('');
-    add('其他字体是系统自带的，不用放文件：');
-    add('  mono  → android:fontFamily="monospace"');
-    add('  sans  → android:fontFamily="sans-serif"');
-    add('  serif → android:fontFamily="serif"');
     add('');
 
     add('二、图片');
@@ -451,7 +459,7 @@
     add('三、检查清单');
     add('------------');
     add('[ ] 包名改成自己的（WatchFaceImpl.java + watchface_config.xml）');
-    if (seg.length) add('[ ] 放好七段字体 assets/fonts/DS-DIGI-1.ttf');
+    if (usedFonts.length) add('[ ] 放好字体文件到 app/src/main/assets/fonts/');
     if (imgs.length) add('[ ] 放好上面列出的图片到 res/drawable/');
     add('[ ] 编译安装，在 Lunch 里长按表盘 → 添加表盘');
     add('');
@@ -466,7 +474,7 @@
     const has = function (type) {
       return widgets.some(function (w) { return w.type === type; });
     };
-    const segCount = widgets.filter(function (w) { return w.font === 'segment'; }).length;
+    const usedFonts = fontList(state);
     const bg = state.bg || { type: 'solid' };
 
     const res = [
@@ -519,10 +527,12 @@
       '5. 准备图片与字体资源（不会自动带上，需要自己放）：',
       '',
       res.join('\n'),
-      segCount ? '   app/src/main/assets/fonts/DS-DIGI-1.ttf   七段数码字体（用了 ' + segCount + ' 个七段控件）' : null,
+      usedFonts.length ? usedFonts.map(function (f) {
+        return '   app/src/main/assets/fonts/' + f.name + '   自定义字体（' + f.widgets.length + ' 个控件使用）';
+      }).join('\n') : null,
       '',
       '   图片放到 res/drawable/，文件名全小写；',
-      '   字体放到 assets/fonts/，代码里用 Typeface.createFromAsset 引用（生成代码已写好）。',
+      '   字体放到 assets/fonts/，代码里用 Typeface.createFromAsset 引用（生成代码已写好 applyFont）。',
       '   详细说明见「素材说明」标签。',
       '',
       '6. 编译安装后打开 Lunch：长按表盘 → 添加表盘 → 选择「' + (state.name || '未命名表盘') + '」。',
@@ -533,7 +543,8 @@
       '· 居中的控件用 layout_gravity="center / center_horizontal / center_vertical" 定位，',
       '  不带 margin，所以在不同分辨率的表盘上依然左右对称。',
       '· 没有居中的控件按绝对坐标（margin）摆放，拖动改的就是这两个值。',
-      '· 七段数码是自定义字体渲染，工程里需要自己放 DS-DIGI 并在代码里 setTypeface。',
+      '· 上传的字体只用于网页预览，不会打进导出工程。',
+      '  字体文件要自己放进 assets/fonts/，生成代码里的 applyFont 会在初始化时设置它。',
       '· 当前共 ' + widgets.length + ' 个控件。',
       ''
     ].filter(function (l) { return l !== null; }).join('\n');

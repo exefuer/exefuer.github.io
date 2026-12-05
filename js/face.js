@@ -8,11 +8,30 @@
 
   const WEEK = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 
-  const STACKS = {
-    mono: '"SFMono-Regular", Consolas, "Courier New", monospace',
-    sans: '"Segoe UI", "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif',
-    serif: 'Georgia, "Times New Roman", "Songti SC", serif'
-  };
+  const STACK = '"Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
+  const fontFamilies = new Map();
+
+  // 上传的字体只注册到浏览器里做预览，不会被打进导出工程
+  function registerFont(id, data) {
+    if (!id || !data) return null;
+    if (fontFamilies.has(id)) return fontFamilies.get(id);
+    const family = 'LunchFont_' + String(id).replace(/[^a-zA-Z0-9_]/g, '');
+    try {
+      const face = new FontFace(family, 'url("' + data + '")');
+      face.load().then(function (loaded) {
+        try { document.fonts.add(loaded); } catch (err) { /* ignore */ }
+      }).catch(function () { /* ignore */ });
+    } catch (err) { /* ignore */ }
+    fontFamilies.set(id, family);
+    return family;
+  }
+
+  function familyOf(w, state) {
+    if (!w.fontId) return null;
+    const record = state.fonts && state.fonts[w.fontId];
+    if (!record) return null;
+    return registerFont(w.fontId, record.data);
+  }
 
   const TEXT_TYPES = ['time', 'battery', 'steps', 'date', 'week', 'text'];
 
@@ -26,144 +45,16 @@
     return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + alpha + ')';
   }
 
-  /* ---------- seven segment ---------- */
-
-  function horizSeg(ctx, x0, x1, cy, t) {
-    const b = t / 2;
-    ctx.beginPath();
-    ctx.moveTo(x0, cy);
-    ctx.lineTo(x0 + b, cy - b);
-    ctx.lineTo(x1 - b, cy - b);
-    ctx.lineTo(x1, cy);
-    ctx.lineTo(x1 - b, cy + b);
-    ctx.lineTo(x0 + b, cy + b);
-    ctx.closePath();
-    ctx.fill();
-  }
-
-  function vertSeg(ctx, vx, y0, y1, t) {
-    const b = t / 2;
-    ctx.beginPath();
-    ctx.moveTo(vx, y0);
-    ctx.lineTo(vx + b, y0 + b);
-    ctx.lineTo(vx + b, y1 - b);
-    ctx.lineTo(vx, y1);
-    ctx.lineTo(vx - b, y1 - b);
-    ctx.lineTo(vx - b, y0 + b);
-    ctx.closePath();
-    ctx.fill();
-  }
-
-  const SEGMENTS = {
-    '0': 'abcdef', '1': 'bc', '2': 'abged', '3': 'abgcd', '4': 'fgbc',
-    '5': 'afgcd', '6': 'afgecd', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg'
-  };
-
-  function segMetrics(h) {
-    return { h: h, w: h * 0.64, t: h * 0.115, gap: h * 0.055, colon: h * 0.17, dash: h * 0.27, percent: h * 0.34 };
-  }
-
-  function drawDigit(ctx, ch, x, y, m) {
-    const on = SEGMENTS[ch];
-    if (!on) return;
-    const w = m.w, h = m.h, t = m.t;
-    const g = t * 0.02;
-    const half = h / 2;
-    const xL = x + t / 2;
-    const xR = x + w - t / 2;
-    const yT = y + t / 2;
-    const yB = y + h - t / 2;
-    const hx0 = xL + g;
-    const hx1 = xR - g;
-
-    if (on.indexOf('a') >= 0) horizSeg(ctx, hx0, hx1, yT, t);
-    if (on.indexOf('g') >= 0) horizSeg(ctx, hx0, hx1, y + half, t);
-    if (on.indexOf('d') >= 0) horizSeg(ctx, hx0, hx1, yB, t);
-
-    const topA = yT + g;
-    const topB = y + half - t / 2 - g;
-    const botA = y + half + t / 2 + g;
-    const botB = yB - g;
-
-    if (on.indexOf('f') >= 0) vertSeg(ctx, xL, topA, topB, t);
-    if (on.indexOf('b') >= 0) vertSeg(ctx, xR, topA, topB, t);
-    if (on.indexOf('e') >= 0) vertSeg(ctx, xL, botA, botB, t);
-    if (on.indexOf('c') >= 0) vertSeg(ctx, xR, botA, botB, t);
-  }
-
-  function drawColon(ctx, cx, cy, m) {
-    const s = m.t * 0.88;
-    const dy = m.h * 0.175;
-    ctx.fillRect(cx - s / 2, cy - dy - s / 2, s, s);
-    ctx.fillRect(cx - s / 2, cy + dy - s / 2, s, s);
-  }
-
-  function drawDash(ctx, cx, cy, m) {
-    horizSeg(ctx, cx - m.dash / 2, cx + m.dash / 2, cy, m.t * 0.9);
-  }
-
-  function drawPercent(ctx, cx, cy, m) {
-    const r = m.h * 0.095;
-    const dy = m.h * 0.21;
-    const lw = Math.max(1, m.t * 0.62);
-    ctx.save();
-    ctx.strokeStyle = ctx.fillStyle;
-    ctx.lineWidth = lw;
-    ctx.beginPath(); ctx.arc(cx, cy - dy, r, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.arc(cx, cy + dy, r, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(cx + r, cy - dy * 1.7); ctx.lineTo(cx - r, cy + dy * 1.7); ctx.stroke();
-    ctx.restore();
-  }
-
-  function segTextWidth(str, m) {
-    let w = 0;
-    for (let i = 0; i < str.length; i++) {
-      const ch = str[i];
-      if (ch === ':') w += m.colon;
-      else if (ch === '-') w += m.dash;
-      else if (ch === '%') w += m.percent;
-      else w += m.w;
-      if (i < str.length - 1) w += m.gap;
-    }
-    return w;
-  }
-
-  // top-left anchored
-  function drawSegText(ctx, str, left, top, m, color) {
-    ctx.save();
-    ctx.fillStyle = color;
-    let x = left;
-    const centerY = top + m.h / 2;
-    for (let i = 0; i < str.length; i++) {
-      const ch = str[i];
-      if (ch >= '0' && ch <= '9') {
-        drawDigit(ctx, ch, x, top, m);
-        x += m.w + m.gap;
-      } else if (ch === ':') {
-        drawColon(ctx, x + m.colon / 2, centerY, m);
-        x += m.colon + m.gap;
-      } else if (ch === '-') {
-        drawDash(ctx, x + m.dash / 2, centerY, m);
-        x += m.dash + m.gap;
-      } else if (ch === '%') {
-        drawPercent(ctx, x + m.percent / 2, centerY, m);
-        x += m.percent + m.gap;
-      }
-    }
-    ctx.restore();
-  }
-
   /* ---------- text ---------- */
 
-  function fontString(w) {
-    const weight = w.weight || 400;
-    const stack = STACKS[w.font] || STACKS.sans;
-    return weight + ' ' + w.size + 'px ' + stack;
+  function fontString(w, state) {
+    const family = familyOf(w, state);
+    return '400 ' + w.size + 'px ' + (family ? '"' + family + '", ' : '') + STACK;
   }
 
-  function textWidth(ctx, text, w) {
+  function textWidth(ctx, text, w, state) {
     ctx.save();
-    ctx.font = fontString(w);
+    ctx.font = fontString(w, state);
     let width = 0;
     const chars = Array.from(text);
     for (let i = 0; i < chars.length; i++) width += ctx.measureText(chars[i]).width;
@@ -172,9 +63,9 @@
     return width;
   }
 
-  function drawText(ctx, text, x, top, w, color) {
+  function drawText(ctx, text, x, top, w, state, color) {
     ctx.save();
-    ctx.font = fontString(w);
+    ctx.font = fontString(w, state);
     ctx.fillStyle = color;
     ctx.textBaseline = 'top';
     let cx = x;
@@ -222,11 +113,7 @@
       return { w: w.size, h: w.size };
     }
     const text = textOf(w, state, date);
-    if (w.font === 'segment') {
-      const m = segMetrics(w.size);
-      return { w: segTextWidth(text, m), h: m.h };
-    }
-    return { w: textWidth(ctx, text, w), h: w.size * 1.02 };
+    return { w: textWidth(ctx, text, w, state), h: w.size * 1.02 };
   }
 
   /* ---------- glyphs ---------- */
@@ -516,11 +403,7 @@
 
     const text = textOf(w, state, date);
     if (!text) return;
-    if (w.font === 'segment') {
-      drawSegText(ctx, text, p.x, p.y, segMetrics(w.size), color);
-    } else {
-      drawText(ctx, text, p.x, p.y, w, color);
-    }
+    drawText(ctx, text, p.x, p.y, w, state, color);
   }
 
   function draw(ctx, state, date, now) {
@@ -544,8 +427,8 @@
     timeString: timeString,
     drawBackground: drawBackground,
     fontString: fontString,
-    drawSegText: drawSegText,
-    segMetrics: segMetrics
+    registerFont: registerFont,
+    familyOf: familyOf
   };
 
 })(window);
