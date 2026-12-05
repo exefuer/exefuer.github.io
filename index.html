@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>彩色渐变立方体</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+
+  body {
+    display: grid;
+    place-items: center;
+    background: radial-gradient(circle at 50% 40%, #17172b 0%, #0a0a14 55%, #000 100%);
+    overflow: hidden;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  body.dragging { cursor: grabbing; }
+
+  /* 3D 舞台：提供透视 */
+  .scene {
+    width: 220px;
+    height: 220px;
+    perspective: 1000px;
+    touch-action: none;
+  }
+
+  /* 立方体本体 */
+  .cube {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+
+  /* 六个面 */
+  .face {
+    position: absolute;
+    inset: 0;
+    border-radius: 12px;
+    opacity: 0.93;
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.28),
+      inset 0 0 45px rgba(255, 255, 255, 0.25);
+  }
+
+  /* 每个面加一层光照高光 */
+  .face::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(
+      160deg,
+      rgba(255, 255, 255, 0.45) 0%,
+      rgba(255, 255, 255, 0) 45%,
+      rgba(0, 0, 0, 0.22) 100%
+    );
+    pointer-events: none;
+  }
+
+  /* 半边长 = 110px */
+  .front  { transform: translateZ(110px);            background: linear-gradient(135deg, #ff0f7b, #f89b29); }
+  .back   { transform: rotateY(180deg) translateZ(110px); background: linear-gradient(135deg, #00c6ff, #0072ff); }
+  .right  { transform: rotateY(90deg)  translateZ(110px); background: linear-gradient(135deg, #b721ff, #21d4fd); }
+  .left   { transform: rotateY(-90deg) translateZ(110px); background: linear-gradient(135deg, #00f5a0, #00d9f5); }
+  .top    { transform: rotateX(90deg)  translateZ(110px); background: linear-gradient(135deg, #f9d423, #ff4e50); }
+  .bottom { transform: rotateX(-90deg) translateZ(110px); background: linear-gradient(135deg, #7f00ff, #e100ff); }
+
+  /* 操作提示 */
+  .hint {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: rgba(255, 255, 255, 0.45);
+    font: 13px/1.6 system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    letter-spacing: 0.15em;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+
+  <div class="scene">
+    <div class="cube">
+      <div class="face front"></div>
+      <div class="face back"></div>
+      <div class="face right"></div>
+      <div class="face left"></div>
+      <div class="face top"></div>
+      <div class="face bottom"></div>
+    </div>
+  </div>
+
+  <div class="hint">拖动可自由旋转 · 松手自动旋转</div>
+
+<script>
+  const scene = document.querySelector('.scene');
+  const cube  = document.querySelector('.cube');
+
+  let rotY   = -30;    // 绕 Y 轴的总旋转角
+  let tiltX  = -18;    // 基础俯仰角
+  let dragX  = 0;      // 鼠标拖拽产生的俯仰偏移
+  let dragY  = 0;      // 鼠标拖拽产生的水平偏移
+  let dragging = false;
+  let lastX = 0, lastY = 0;
+  let lastT = performance.now();
+
+  /* 主循环：requestAnimationFrame 驱动旋转 */
+  function tick(t) {
+    const dt = Math.min((t - lastT) / 16.667, 3); // 以“帧”为单位，防止切后台后跳变
+    lastT = t;
+
+    if (!dragging) rotY += 0.45 * dt;  // 自动旋转（约 27°/秒）
+
+    const x = tiltX + dragX;
+    const y = rotY + dragY;
+    cube.style.transform = `rotateX(${x.toFixed(2)}deg) rotateY(${y.toFixed(2)}deg)`;
+
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  /* 拖拽交互 */
+  scene.addEventListener('pointerdown', (e) => {
+    dragging = true;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    document.body.classList.add('dragging');
+    scene.setPointerCapture(e.pointerId);
+  });
+
+  scene.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    dragY += (e.clientX - lastX) * 0.45;
+    dragX -= (e.clientY - lastY) * 0.45;
+    dragX = Math.max(-75, Math.min(75, dragX)); // 限制俯仰范围
+    lastX = e.clientX;
+    lastY = e.clientY;
+  });
+
+  function endDrag(e) {
+    if (!dragging) return;
+    dragging = false;
+    document.body.classList.remove('dragging');
+    if (e && e.pointerId !== undefined && scene.hasPointerCapture(e.pointerId)) {
+      scene.releasePointerCapture(e.pointerId);
+    }
+  }
+  scene.addEventListener('pointerup', endDrag);
+  scene.addEventListener('pointercancel', endDrag);
+</script>
+</body>
+</html>
