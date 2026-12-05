@@ -6,7 +6,7 @@
   'use strict';
 
   const PKG = 'com.dudu.watchface.mine';
-  const BUILD = '8';
+  const BUILD = '9';
 
   function escXml(str) {
     return String(str == null ? '' : str)
@@ -251,9 +251,12 @@
 
     const needBatteryManager = batteryWidgets.length > 0 || batteryIcons.length > 0;
     const needImageView = images.length > 0;
+    const segWidgets = texts.filter(function (w) { return w.font === 'segment'; });
+    const needTypeface = segWidgets.length > 0;
 
     const imports = [
       'import android.content.Context;',
+      needTypeface ? 'import android.graphics.Typeface;' : null,
       needBatteryManager ? 'import android.os.BatteryManager;' : null,
       'import android.view.LayoutInflater;',
       needImageView ? 'import android.widget.ImageView;' : null,
@@ -297,6 +300,9 @@
     body.push('    public void initView() {');
     body.push('        LayoutInflater.from(getContext()).inflate(R.layout.layout_watchface, this);');
     if (finds.length) body.push(finds.join('\n'));
+    segWidgets.forEach(function (w) {
+      body.push('        applySegmentFont(' + camel(w.id) + ');');
+    });
     body.push('    }');
 
     if (timeWidgets.length || dateWidgets.length || weekWidgets.length) {
@@ -311,6 +317,19 @@
 
     if (batteryMethod) body.push(batteryMethod);
     if (stepMethod) body.push(stepMethod);
+
+    if (needTypeface) {
+      body.push('');
+      body.push('    /** 七段字体放在 assets/fonts/DS-DIGI-1.ttf；没放时会自动回退系统字体 */');
+      body.push('    private void applySegmentFont(TextView view) {');
+      body.push('        try {');
+      body.push('            Typeface tf = Typeface.createFromAsset(getContext().getAssets(), "fonts/DS-DIGI-1.ttf");');
+      body.push('            view.setTypeface(tf);');
+      body.push('        } catch (Exception ignored) {');
+      body.push('            // 没有字体文件也能正常显示，只是变成普通字体');
+      body.push('        }');
+      body.push('    }');
+    }
 
     body.push('');
     body.push('    private static String pad(int value) {');
@@ -339,6 +358,107 @@
     ].join('\n');
   }
 
+  /* ---------- assets guide ---------- */
+
+  function assets(state) {
+    const widgets = state.widgets || [];
+    const bg = state.bg || { type: 'solid' };
+
+    const seg = widgets.filter(function (w) { return w.font === 'segment'; });
+    const iconOf = function (type) {
+      return widgets.filter(function (w) { return w.type === type; })[0];
+    };
+    const batteryIcon = iconOf('batteryIcon');
+    const stepsIcon = iconOf('stepsIcon');
+    const ornament = iconOf('ornament');
+
+    const names = {
+      time: '时间', battery: '电量', steps: '步数', date: '日期', week: '星期',
+      text: '文本', batteryIcon: '电量图标', stepsIcon: '步数图标', ornament: '装饰', line: '分割线'
+    };
+
+    const L = [];
+    const add = function (s) { L.push(s); };
+
+    add('素材与字体说明');
+    add('================');
+    add('');
+    add('导出的文件只有布局 / 配置 / Java，字体和图片需要你自己补进工程。');
+    add('');
+
+    add('一、字体');
+    add('--------');
+    if (seg.length) {
+      add('这份设计用到七段数码字体的控件：');
+      seg.forEach(function (w) {
+        add('  · ' + w.id + '（' + (names[w.type] || w.type) + '）');
+      });
+      add('');
+      add('七段字体不是系统字体，要放文件：');
+      add('  1. 把字体（例如 DS-DIGI-1.ttf）放到：');
+      add('     app/src/main/assets/fonts/DS-DIGI-1.ttf');
+      add('  2. 代码里这样引用（生成的 WatchFaceImpl 已经写好 applySegmentFont，可直接用）：');
+      add('       Typeface tf = Typeface.createFromAsset(getContext().getAssets(), "fonts/DS-DIGI-1.ttf");');
+      add('       tvTime1.setTypeface(tf);');
+      add('  3. 想换字体文件名，改 applySegmentFont 里的路径即可。');
+      add('  4. 没放字体文件时会 catch 住并回退系统字体，不会崩溃。');
+      add('  5. XML 里的 textSize 是按普通字体估的，套上七段字体后可以再微调 1~4sp。');
+    } else {
+      add('这份设计没有用到七段字体。');
+    }
+    add('');
+    add('其他字体是系统自带的，不用放文件：');
+    add('  mono  → android:fontFamily="monospace"');
+    add('  sans  → android:fontFamily="sans-serif"');
+    add('  serif → android:fontFamily="serif"');
+    add('');
+
+    add('二、图片');
+    add('--------');
+    const imgs = [];
+    if (batteryIcon) imgs.push(['battery.png', '电量图标', batteryIcon.size]);
+    if (batteryIcon) imgs.push(['charging.png', '充电图标', batteryIcon.size]);
+    if (stepsIcon) imgs.push(['steps.png', '步数图标', stepsIcon.size]);
+    if (ornament) imgs.push(['ornament.png', '装饰图', ornament.size]);
+    imgs.push(['preview.png', '表盘预览图', Math.max(state.canvas.w, state.canvas.h)]);
+    if (bg.type === 'image') imgs.push(['face_bg.png', '背景图', Math.max(state.canvas.w, state.canvas.h)]);
+
+    if (imgs.length) {
+      add('布局 / 配置里引用到的 drawable：');
+      imgs.forEach(function (item) {
+        const px = Math.round(item[2] * 3);
+        add('  ' + item[0].padEnd(14) + item[1] + '   建议 ' + Math.round(item[2]) + 'dp（3x 约 ' + px + '×' + px + 'px）');
+      });
+    }
+    add('');
+    add('放文件：');
+    add('  app/src/main/res/drawable/xxx.png');
+    add('  （文件名必须全小写，不能有中文、空格、短横线，只能用下划线）');
+    add('');
+    add('引用方式：');
+    add('  · 布局里写的是 @drawable/battery 这种名字，换图保持同名即可；');
+    add('    想换名字就去 layout_watchface.xml 里改 @drawable/xxx。');
+    add('  · 代码里用 R.drawable.battery 引用。');
+    add('  · preview.png 可以直接用本页「下载 PNG」导出的图，改个名就行。');
+    if (bg.type === 'image') {
+      add('  · face_bg.png 只在「图片背景」时使用，尺寸按画布 ' + state.canvas.w + '×' + state.canvas.h + 'dp 准备。');
+    }
+    if (bg.type === 'gradient') {
+      add('  · 渐变背景已经生成了 res/drawable/face_bg.xml，不用图片。');
+    }
+    add('');
+
+    add('三、检查清单');
+    add('------------');
+    add('[ ] 包名改成自己的（WatchFaceImpl.java + watchface_config.xml）');
+    if (seg.length) add('[ ] 放好七段字体 assets/fonts/DS-DIGI-1.ttf');
+    if (imgs.length) add('[ ] 放好上面列出的图片到 res/drawable/');
+    add('[ ] 编译安装，在 Lunch 里长按表盘 → 添加表盘');
+    add('');
+
+    return L.join('\n');
+  }
+
   /* ---------- guide ---------- */
 
   function guide(state) {
@@ -346,6 +466,7 @@
     const has = function (type) {
       return widgets.some(function (w) { return w.type === type; });
     };
+    const segCount = widgets.filter(function (w) { return w.font === 'segment'; }).length;
     const bg = state.bg || { type: 'solid' };
 
     const res = [
@@ -395,9 +516,14 @@
       bg.type === 'gradient' ? '   res/drawable/face_bg.xml' : null,
       '   java/' + PKG.replace(/\./g, '/') + '/WatchFaceImpl.java（记得改包名和目录）',
       '',
-      '5. 准备图片资源：',
+      '5. 准备图片与字体资源（不会自动带上，需要自己放）：',
       '',
       res.join('\n'),
+      segCount ? '   app/src/main/assets/fonts/DS-DIGI-1.ttf   七段数码字体（用了 ' + segCount + ' 个七段控件）' : null,
+      '',
+      '   图片放到 res/drawable/，文件名全小写；',
+      '   字体放到 assets/fonts/，代码里用 Typeface.createFromAsset 引用（生成代码已写好）。',
+      '   详细说明见「素材说明」标签。',
       '',
       '6. 编译安装后打开 Lunch：长按表盘 → 添加表盘 → 选择「' + (state.name || '未命名表盘') + '」。',
       '',
@@ -437,6 +563,11 @@
         path: 'res/drawable/face_bg.xml', content: gradientDrawable(state)
       });
     }
+
+    list.push({
+      key: 'assets', label: '素材说明', file: 'README-assets.txt', lang: 'text',
+      path: 'README-assets.txt', content: assets(state)
+    });
 
     list.push({
       key: 'guide', label: '接入步骤', file: 'README.txt', lang: 'text',
