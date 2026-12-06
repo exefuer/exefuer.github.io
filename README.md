@@ -79,7 +79,8 @@
   导出面板的「素材说明」标签会按当前设计列出全部需要的文件。
 - **图片 / 图片按钮组件**：在右侧面板上传 PNG（保留透明通道，最大 512px），画布立即预览；
   导出成 `ImageView` / `ImageButton`，图片按控件 id 命名（如 `iv_image_1.png`）放进 `res/drawable/`，
-  ImageButton 的点击回调在 `WatchFaceImpl.java` 里留了 TODO。
+  ImageButton 可以填「点击跳转」的应用包名：点击打开该应用，没安装会 toast「未找到该应用」；
+  Android 11+ 还需要在 Manifest 里加 `<queries>` 声明这个包名（导出步骤里有示例）。
 - **背景图**：用图片背景时，导出面板会多一条提示，点「下载裁切图」即可得到按画布比例 cover 裁切、
   3 倍分辨率的 `face_bg.png`，直接放进 `res/drawable/` 就能用。
 - **背景图**：用图片背景时，导出面板会多一条提示，点「下载裁切图」即可得到按画布比例 cover 裁切、

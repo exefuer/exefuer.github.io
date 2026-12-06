@@ -6,7 +6,7 @@
   'use strict';
 
   const STORAGE_KEY = 'lunch-face-studio-v2';
-  const BUILD = '21';
+  const BUILD = '22';
 
   const WIDGETS = {
     time: { label: '时间', preview: '12:00', kind: 'text', size: 86, prefix: 'tv_time', x: 45, y: 116 },
@@ -110,6 +110,7 @@
       if (w.align === undefined) w.align = '';
       if (w.image === undefined) w.image = null;
       if (w.imageName === undefined) w.imageName = '';
+      if (w.targetPackage === undefined) w.targetPackage = '';
     });
     return s;
   }
@@ -1054,9 +1055,16 @@
           '<p class="font-hint">建议用带透明通道的 PNG。<br>图片不会打进导出工程，需要自己放进 <code>res/drawable/</code>。</p>';
       }
       if (kind === 'imageButton') {
-        html += '<p class="font-hint">导出成 <code>ImageButton</code>，Java 里会生成一个空的点击回调。</p>';
+        html += '<p class="font-hint">导出成 <code>ImageButton</code>，点击行为在下面设置。</p>';
       }
       html += '</div>';
+
+      if (kind === 'imageButton') {
+        html += '<div class="insp-section"><div class="insp-label">点击跳转</div>' +
+          '<input class="text-input" type="text" data-prop="targetPackage" placeholder="com.example.app" value="' + escapeAttr(w.targetPackage || '') + '" spellcheck="false">' +
+          '<p class="font-hint">填应用包名：点按钮打开该应用，没安装会 toast「未找到该应用」。<br>Android 11+ 要在 Manifest 里加 <code>&lt;queries&gt;</code>。留空则不生成跳转代码。</p>' +
+          '</div>';
+      }
 
       html += '<div class="insp-section">' +
         '<div class="field-head"><span>尺寸</span><span class="field-val" id="size-val">' + Math.round(w.size) + 'px</span></div>' +
@@ -1197,6 +1205,7 @@
         let value = el.type === 'checkbox' ? el.checked : el.value;
         if (el.type === 'range' || el.type === 'number') value = Number(value);
         if (prop === 'text') w.text = String(value);
+        else if (prop === 'targetPackage') w.targetPackage = String(value).trim();
         else if (prop === 'x' || prop === 'y') w[prop] = Math.round(value);
         else if (prop === 'size' || prop === 'length' || prop === 'tracking') w[prop] = value;
         else state[prop] = value;
