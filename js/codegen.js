@@ -6,7 +6,7 @@
   'use strict';
 
   const PKG = 'com.dudu.watchface.mine';
-  const BUILD = '33';
+  const BUILD = '34';
 
   // 用户在网页里填的应用包名；不合法就退回默认值
   function pkgOf(state) {
@@ -323,12 +323,14 @@
       timeSets.push('        int minuteVal = cal.get(Calendar.MINUTE);');
       timeSets.push('        int secondVal = cal.get(Calendar.SECOND);');
       hands.forEach(function (w) {
+        const name = camel(w.id);
+        // 加 null 判断：有框架会在 initView 之前就调 updateTime
         if (w.variant === 'hour') {
-          timeSets.push('        ' + camel(w.id) + '.setRotation(hour12 * 30f + minuteVal * 0.5f);');
+          timeSets.push('        if (' + name + ' != null) ' + name + '.setRotation(hour12 * 30f + minuteVal * 0.5f);');
         } else if (w.variant === 'second') {
-          timeSets.push('        ' + camel(w.id) + '.setRotation(secondVal * 6f);');
+          timeSets.push('        if (' + name + ' != null) ' + name + '.setRotation(secondVal * 6f);');
         } else {
-          timeSets.push('        ' + camel(w.id) + '.setRotation(minuteVal * 6f + secondVal * 0.1f);');
+          timeSets.push('        if (' + name + ' != null) ' + name + '.setRotation(minuteVal * 6f + secondVal * 0.1f);');
         }
       });
     }
@@ -375,6 +377,7 @@
       needTypeface ? 'import android.graphics.Typeface;' : null,
       needBatteryManager ? 'import android.os.BatteryManager;' : null,
       secondHands.length ? 'import android.os.Handler;' : null,
+      secondHands.length ? 'import android.os.Looper;' : null,
       'import android.view.LayoutInflater;',
       needImageView ? 'import android.widget.ImageView;' : null,
       'import android.widget.TextView;',
@@ -410,7 +413,8 @@
 
     if (secondHands.length) {
       body.push('    /** 秒针需要每秒刷新一次（updateTime 默认每分钟才调一次） */');
-      body.push('    private final Handler handHandler = new Handler();');
+      body.push('    private final Handler handHandler = new Handler(Looper.getMainLooper());');
+      body.push('    private boolean handTickerStarted = false;');
       body.push('    private final Runnable handTick = new Runnable() {');
       body.push('        @Override');
       body.push('        public void run() {');
@@ -434,7 +438,10 @@
         body.push('        applyFont(' + camel(w.id) + ', "fonts/' + font.name + '");');
       });
     });
-    if (secondHands.length) body.push('        handHandler.post(handTick);');
+    if (secondHands.length) body.push('        if (!handTickerStarted) {');
+    if (secondHands.length) body.push('            handTickerStarted = true;');
+    if (secondHands.length) body.push('            handHandler.post(handTick);');
+    if (secondHands.length) body.push('        }');
     body.push('    }');
 
     if (timeWidgets.length || arcTime.length || dateWidgets.length || weekWidgets.length || hands.length) {
@@ -679,6 +686,9 @@
       '   java/' + pkgOf(state).replace(/\./g, '/') + '/WatchFaceImpl.java',
       widgets.some(function (w) { return w.type === 'arc'; }) ? '   java/' + pkgOf(state).replace(/\./g, '/') + '/ArcTextView.java（弧形文字用）' : null,
       widgets.some(function (w) { return w.type === 'hand'; }) ? '   java/' + pkgOf(state).replace(/\./g, '/') + '/HandView.java（指针用）' : null,
+      (widgets.some(function (w) { return w.type === 'arc' || w.type === 'hand'; }))
+        ? '   注意：ArcTextView.java / HandView.java 必须和 WatchFaceImpl.java 一起复制，漏了会让布局 inflate 失败、表盘黑屏。'
+        : null,
       widgets.some(function (w) { return w.type === 'arc'; }) ? '' : null,
       widgets.some(function (w) { return w.type === 'arc'; }) ? '   弧形文字说明：Android Studio 的布局预览会把 ArcTextView 显示成普通文字，' : null,
       widgets.some(function (w) { return w.type === 'arc'; }) ? '   真机上才是弧形。如果预览里是空白占位，先 Build → Make Project 再刷新预览。' : null,

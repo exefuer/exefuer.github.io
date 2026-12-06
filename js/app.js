@@ -6,7 +6,7 @@
   'use strict';
 
   const STORAGE_KEY = 'lunch-face-studio-v2';
-  const BUILD = '33';
+  const BUILD = '34';
 
   const WIDGETS = {
     time: { label: '时间', preview: '12:00', kind: 'text', size: 86, prefix: 'tv_time', x: 45, y: 116 },
@@ -1679,6 +1679,14 @@
         missing.map(function (w) { return w.id; }).join(', ') + '</code>');
     }
     items.push('导出的 XML 是浏览器里的估算值（字体、系统渲染有差异），<br>在 Android Studio 里可能会有几 dp 错位，请对照预览微调 <code>margin</code> 和 <code>textSize</code>。');
+
+    const customViews = [];
+    if (state.widgets.some(function (w) { return w.type === 'arc'; })) customViews.push('ArcTextView.java');
+    if (state.widgets.some(function (w) { return w.type === 'hand'; })) customViews.push('HandView.java');
+    if (customViews.length) {
+      const path = String(state.pkg || DEFAULTS.pkg).replace(/\./g, '/');
+      items.push('自定义控件：<code>' + customViews.join(' / ') + '</code> 必须一起复制到 <code>app/src/main/java/' + path + '/</code>，漏了会 inflate 失败、表盘黑屏。');
+    }
 
     document.getElementById('export-tips-list').innerHTML = items.map(function (t) {
       return '<li>' + t + '</li>';
