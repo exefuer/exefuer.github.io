@@ -6,7 +6,7 @@
   'use strict';
 
   const STORAGE_KEY = 'lunch-face-studio-v2';
-  const BUILD = '23';
+  const BUILD = '24';
 
   const WIDGETS = {
     time: { label: '时间', preview: '12:00', kind: 'text', size: 86, prefix: 'tv_time', x: 45, y: 116 },
@@ -15,6 +15,10 @@
     date: { label: '日期', preview: '12-05', kind: 'text', size: 22, prefix: 'tv_date', x: 26, y: 278 },
     week: { label: '星期', preview: 'SAT', kind: 'text', size: 19, prefix: 'tv_week', x: 236, y: 280 },
     text: { label: '文本', preview: 'Aa', kind: 'text', size: 26, prefix: 'tv_text', x: 120, y: 148, text: 'LUNCH' },
+    arc: {
+      label: '弧形文字', preview: '⌒', kind: 'text', size: 22, prefix: 'tv_arc', x: 80, y: 40, text: 'LUNCH',
+      svg: '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M3.5 16a8.5 8.5 0 0 1 17 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M7.5 16a4.5 4.5 0 0 1 9 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".45"/></svg>'
+    },
     batteryIcon: {
       label: '电量图标', preview: '◫', kind: 'icon', size: 22, prefix: 'iv_battery', x: 8, y: 20,
       svg: '<svg viewBox="0 0 24 24" width="18" height="18"><rect x="2" y="7" width="16.5" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="4.5" y="9.5" width="9" height="5" rx="1" fill="currentColor"/><rect x="20" y="10" width="2.4" height="4" rx="1" fill="currentColor"/></svg>'
@@ -108,6 +112,9 @@
       if (w.align === undefined) w.align = '';
       if (w.image === undefined) w.image = null;
       if (w.imageName === undefined) w.imageName = '';
+      if (w.isTime === undefined) w.isTime = false;
+      if (w.radius === undefined) w.radius = 120;
+      if (w.dir === undefined) w.dir = 'up';
     });
     return s;
   }
@@ -356,6 +363,7 @@
       align: ''
     };
     if (type === 'text') w.text = def.text;
+    if (type === 'arc') { w.text = def.text; w.isTime = false; w.radius = 120; w.dir = 'up'; }
     if (type === 'line') w.length = def.length;
     if (type === 'ornament') w.variant = 'astro';
     if (type === 'image') { w.image = null; w.imageName = ''; }
@@ -992,6 +1000,26 @@
       }
       html += '</div>';
 
+      if (w.type === 'arc') {
+        html += '<div class="insp-section">' +
+          '<div class="insp-label">弧形</div>' +
+          '<div class="switch-list">' +
+            '<label class="switch-row"><span class="switch-label">显示时间</span>' +
+              '<input type="checkbox" data-prop="isTime"' + (w.isTime ? ' checked' : '') + '>' +
+              '<span class="switch-track"><span class="switch-knob"></span></span></label>' +
+          '</div>' +
+          '<div class="insp-label" style="margin-top:12px">方向</div>' +
+          segControl('dir', [
+            { value: 'up', label: '上弧' },
+            { value: 'down', label: '下弧' }
+          ], w.dir || 'up') +
+          '<div class="field">' +
+            '<div class="field-head"><span>弧度半径</span><span class="field-val" id="radius-val">' + Math.round(w.radius || 120) + 'px</span></div>' +
+            '<input type="range" data-prop="radius" min="40" max="400" step="1" value="' + Math.round(w.radius || 120) + '">' +
+          '</div>' +
+        '</div>';
+      }
+
       html += '<div class="insp-section">' +
         '<div class="field-head"><span>字号</span><span class="field-val" id="size-val">' + Math.round(w.size) + 'px</span></div>' +
         '<input type="range" data-prop="size" min="8" max="150" step="1" value="' + Math.round(w.size) + '">' +
@@ -1002,7 +1030,7 @@
         '<input type="range" data-prop="tracking" min="0" max="16" step="0.5" value="' + (w.tracking || 0) + '">' +
         '</div>';
 
-      if (w.type === 'text') {
+      if (w.type === 'text' || (w.type === 'arc' && !w.isTime)) {
         html += '<div class="insp-section"><div class="insp-label">内容</div>' +
           '<input class="text-input" type="text" data-prop="text" value="' + escapeAttr(w.text || '') + '" maxlength="24">' +
           '</div>';
@@ -1190,9 +1218,15 @@
         if (el.disabled) return;
         let value = el.type === 'checkbox' ? el.checked : el.value;
         if (el.type === 'range' || el.type === 'number') value = Number(value);
+        if (prop === 'isTime') {
+          w.isTime = !!value;
+          syncInspector();
+          scheduleCommit();
+          return;
+        }
         if (prop === 'text') w.text = String(value);
         else if (prop === 'x' || prop === 'y') w[prop] = Math.round(value);
-        else if (prop === 'size' || prop === 'length' || prop === 'tracking') w[prop] = value;
+        else if (prop === 'size' || prop === 'length' || prop === 'tracking' || prop === 'radius') w[prop] = value;
         else state[prop] = value;
 
         if (prop === 'size') {
@@ -1206,6 +1240,10 @@
         if (prop === 'length') {
           const el2 = document.getElementById('len-val');
           if (el2) el2.textContent = Math.round(w.length) + 'px';
+        }
+        if (prop === 'radius') {
+          const el2 = document.getElementById('radius-val');
+          if (el2) el2.textContent = Math.round(w.radius) + 'px';
         }
         scheduleCommit();
       });

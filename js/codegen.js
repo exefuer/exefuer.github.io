@@ -6,7 +6,7 @@
   'use strict';
 
   const PKG = 'com.dudu.watchface.mine';
-  const BUILD = '23';
+  const BUILD = '24';
 
   function escXml(str) {
     return String(str == null ? '' : str)
@@ -77,7 +77,7 @@
   function widgetLines(w, state) {
     // 未知/已下线的控件类型直接跳过，避免退化成 TextView
     const known = ['time', 'battery', 'steps', 'date', 'week', 'text',
-      'line', 'batteryIcon', 'stepsIcon', 'ornament', 'image'].indexOf(w.type) >= 0;
+      'line', 'batteryIcon', 'stepsIcon', 'ornament', 'image', 'arc'].indexOf(w.type) >= 0;
     if (!known) return [];
 
     const colorValue = androidColor(w.color || state.fg);
@@ -150,6 +150,21 @@
     const textSize = Math.max(1, Math.round(w.size * 0.74));
     const spacing = (!w.tracking) ? 0 : w.tracking / w.size;
 
+    if (w.type === 'arc') {
+      L.push('<com.dudu.watchface.mine.ArcTextView');
+      L.push('    android:id="@+id/' + w.id + '"');
+      L.push('    android:layout_width="wrap_content"');
+      L.push('    android:layout_height="wrap_content"');
+      L.push.apply(L, margins);
+      L.push.apply(L, constraints);
+      L.push('    android:includeFontPadding="false"');
+      if (spacing > 0) L.push('    android:letterSpacing="' + spacing.toFixed(3) + '"');
+      L.push('    android:text="' + escXml(sampleText(w, state)) + '"');
+      L.push('    android:textColor="' + colorValue + '"');
+      L.push('    android:textSize="' + textSize + 'sp" />');
+      return L;
+    }
+
     L.push('<TextView');
     L.push('    android:id="@+id/' + w.id + '"');
     L.push('    android:layout_width="wrap_content"');
@@ -211,6 +226,8 @@
       return ['batteryIcon', 'stepsIcon', 'ornament'].indexOf(w.type) >= 0;
     });
     const customImages = widgets.filter(function (w) { return w.type === 'image'; });
+    const arcs = widgets.filter(function (w) { return w.type === 'arc'; });
+    const arcTime = arcs.filter(function (w) { return w.isTime; });
 
     const timeWidgets = texts.filter(function (w) { return w.type === 'time'; });
     const batteryWidgets = texts.filter(function (w) { return w.type === 'battery'; });
@@ -223,17 +240,22 @@
     texts.forEach(function (w) { fields.push('    private TextView ' + camel(w.id) + ';'); });
     images.forEach(function (w) { fields.push('    private ImageView ' + camel(w.id) + ';'); });
     customImages.forEach(function (w) { fields.push('    private ImageView ' + camel(w.id) + ';'); });
+    arcs.forEach(function (w) { fields.push('    private ArcTextView ' + camel(w.id) + ';'); });
 
     const finds = [];
     texts.forEach(function (w) { finds.push('        ' + camel(w.id) + ' = findViewById(R.id.' + w.id + ');'); });
     images.forEach(function (w) { finds.push('        ' + camel(w.id) + ' = findViewById(R.id.' + w.id + ');'); });
     customImages.forEach(function (w) { finds.push('        ' + camel(w.id) + ' = findViewById(R.id.' + w.id + ');'); });
+    arcs.forEach(function (w) {
+      finds.push('        ' + camel(w.id) + ' = findViewById(R.id.' + w.id + ');');
+      finds.push('        ' + camel(w.id) + '.setArc(' + Math.round(w.radius || 120) + 'f, ' + (w.dir !== 'down') + ');');
+    });
     batteryIcons.forEach(function (w) {
       finds.push('        ' + camel(w.id) + '.setImageResource(R.drawable.battery);');
     });
 
     const timeSets = [];
-    if (timeWidgets.length) {
+    if (timeWidgets.length || arcTime.length) {
       timeSets.push('        String hourText = pad(hour);');
       timeSets.push('        String minuteText = pad(cal.get(Calendar.MINUTE));');
       if (state.showSeconds) {
@@ -241,8 +263,14 @@
         timeWidgets.forEach(function (w) {
           timeSets.push('        ' + camel(w.id) + '.setText(hourText + ":" + minuteText + ":" + secondText);');
         });
+        arcTime.forEach(function (w) {
+          timeSets.push('        ' + camel(w.id) + '.setText(hourText + ":" + minuteText + ":" + secondText);');
+        });
       } else {
         timeWidgets.forEach(function (w) {
+          timeSets.push('        ' + camel(w.id) + '.setText(hourText + ":" + minuteText);');
+        });
+        arcTime.forEach(function (w) {
           timeSets.push('        ' + camel(w.id) + '.setText(hourText + ":" + minuteText);');
         });
       }
@@ -346,12 +374,12 @@
     });
     body.push('    }');
 
-    if (timeWidgets.length || dateWidgets.length || weekWidgets.length) {
+    if (timeWidgets.length || arcTime.length || dateWidgets.length || weekWidgets.length) {
       body.push('');
       body.push('    @Override');
       body.push('    public void updateTime() {');
       body.push('        Calendar cal = Calendar.getInstance();');
-      if (timeWidgets.length) body.push(hourDecl.join('\n'));
+      if (timeWidgets.length || arcTime.length) body.push(hourDecl.join('\n'));
       body.push(timeSets.join('\n'));
       body.push('    }');
     }
@@ -572,6 +600,7 @@
       '   res/layout/layout_watchface.xml',
       bg.type === 'gradient' ? '   res/drawable/face_bg.xml' : null,
       '   java/' + PKG.replace(/\./g, '/') + '/WatchFaceImpl.java（记得改包名和目录）',
+      widgets.some(function (w) { return w.type === 'arc'; }) ? '   java/' + PKG.replace(/\./g, '/') + '/ArcTextView.java（弧形文字用）' : null,
       '',
       '5. 准备图片与字体资源（不会自动带上，需要自己放）：',
       '',
@@ -604,6 +633,77 @@
 
   /* ---------- files ---------- */
 
+  /* ---------- arc text view ---------- */
+
+  function arcView(state) {
+    return [
+      'package ' + PKG + ';',
+      '',
+      'import android.content.Context;',
+      'import android.graphics.Canvas;',
+      'import android.graphics.Paint;',
+      'import android.graphics.Path;',
+      'import android.graphics.RectF;',
+      'import android.util.AttributeSet;',
+      'import android.widget.TextView;',
+      '',
+      '/**',
+      ' * 弧形文字：把文字沿一段圆弧绘制。',
+      ' * setArc(radiusDp, arcUp) —— radiusDp 是圆弧半径（dp），arcUp=true 上弧，false 下弧。',
+      ' */',
+      'public class ArcTextView extends TextView {',
+      '',
+      '    private float radiusDp = 120f;',
+      '    private boolean arcUp = true;',
+      '',
+      '    public ArcTextView(Context context) {',
+      '        super(context);',
+      '    }',
+      '',
+      '    public ArcTextView(Context context, AttributeSet attrs) {',
+      '        super(context, attrs);',
+      '    }',
+      '',
+      '    public void setArc(float radiusDp, boolean arcUp) {',
+      '        this.radiusDp = radiusDp;',
+      '        this.arcUp = arcUp;',
+      '        requestLayout();',
+      '        invalidate();',
+      '    }',
+      '',
+      '    @Override',
+      '    protected void onDraw(Canvas canvas) {',
+      '        CharSequence cs = getText();',
+      '        if (cs == null || cs.length() == 0) {',
+      '            return;',
+      '        }',
+      '        String text = cs.toString();',
+      '        Paint paint = getPaint();',
+      '        paint.setTextAlign(Paint.Align.LEFT);',
+      '',
+      '        float radius = Math.max(24f, radiusDp * getResources().getDisplayMetrics().density);',
+      '        float cx = getWidth() / 2f;',
+      '        float cy = getHeight() / 2f;',
+      '        float centerY = arcUp ? (cy + radius) : (cy - radius);',
+      '        float textWidth = paint.measureText(text);',
+      '        float sweep = (float) Math.toDegrees(textWidth / radius);',
+      '',
+      '        Path path = new Path();',
+      '        RectF oval = new RectF(cx - radius, centerY - radius, cx + radius, centerY + radius);',
+      '        if (arcUp) {',
+      '            path.addArc(oval, 270f - sweep / 2f, sweep);',
+      '        } else {',
+      '            path.addArc(oval, 90f + sweep / 2f, -sweep);',
+      '        }',
+      '        canvas.drawTextOnPath(text, path, 0f, 0f, paint);',
+      '    }',
+      '}',
+      ''
+    ].join('\n');
+  }
+
+  /* ---------- files ---------- */
+
   function files(state) {
     const list = [
       {
@@ -624,6 +724,13 @@
       list.push({
         key: 'bg', label: 'face_bg.xml', file: 'face_bg.xml', lang: 'xml',
         path: 'res/drawable/face_bg.xml', content: gradientDrawable(state)
+      });
+    }
+
+    if ((state.widgets || []).some(function (w) { return w.type === 'arc'; })) {
+      list.push({
+        key: 'arcview', label: 'ArcTextView.java', file: 'ArcTextView.java', lang: 'java',
+        path: 'java/' + PKG.replace(/\./g, '/') + '/ArcTextView.java', content: arcView(state)
       });
     }
 

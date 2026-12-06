@@ -33,7 +33,7 @@
     return registerFont(w.fontId, record.data);
   }
 
-  const TEXT_TYPES = ['time', 'battery', 'steps', 'date', 'week', 'text'];
+  const TEXT_TYPES = ['time', 'battery', 'steps', 'date', 'week', 'text', 'arc'];
 
   /* ---------- widget images ---------- */
 
@@ -130,6 +130,46 @@
     ctx.restore();
   }
 
+  // 弧形文字：一个字一个字摆到圆弧上
+  function drawArcText(ctx, w, state, date, color) {
+    const text = textOf(w, state, date);
+    if (!text) return;
+    const chars = Array.from(text);
+    const p = widgetXY(ctx, w, state, date);
+    const radius = Math.max(24, Number(w.radius) || 120);
+    const down = w.dir === 'down';
+    const dir = down ? -1 : 1;
+    const cx = p.x + p.w / 2;
+    const cy = p.y + p.h / 2 + (down ? -radius : radius);
+
+    ctx.save();
+    ctx.font = fontString(w, state);
+    ctx.fillStyle = color;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    const widths = chars.map(function (ch) { return ctx.measureText(ch).width; });
+    const tracking = w.tracking || 0;
+    const total = widths.reduce(function (a, b) { return a + b; }, 0) + tracking * Math.max(0, chars.length - 1);
+    const span = total / radius;
+
+    let angle = down ? Math.PI / 2 + span / 2 : -Math.PI / 2 - span / 2;
+    for (let i = 0; i < chars.length; i++) {
+      const adv = (widths[i] + tracking) / radius;
+      const mid = angle + dir * adv / 2;
+      const px = cx + radius * Math.cos(mid);
+      const py = cy + radius * Math.sin(mid);
+      const rot = down ? mid - Math.PI / 2 : mid + Math.PI / 2;
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(rot);
+      ctx.fillText(chars[i], 0, 0);
+      ctx.restore();
+      angle += dir * adv;
+    }
+    ctx.restore();
+  }
+
   /* ---------- content ---------- */
 
   function pad2(n) { return n < 10 ? '0' + n : String(n); }
@@ -154,6 +194,7 @@
       case 'date': return pad2(date.getMonth() + 1) + '-' + pad2(date.getDate());
       case 'week': return WEEK[date.getDay()];
       case 'text': return w.text || '';
+      case 'arc': return w.isTime ? timeString(date, state) : (w.text || '');
       default: return '';
     }
   }
@@ -457,6 +498,11 @@
 
     if (w.type === 'image') {
       drawImageBox(ctx, w, p);
+      return;
+    }
+
+    if (w.type === 'arc') {
+      drawArcText(ctx, w, state, date, color);
       return;
     }
 
