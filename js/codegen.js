@@ -6,7 +6,7 @@
   'use strict';
 
   const PKG = 'com.dudu.watchface.mine';
-  const BUILD = '13';
+  const BUILD = '14';
 
   function escXml(str) {
     return String(str == null ? '' : str)

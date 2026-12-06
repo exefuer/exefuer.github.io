@@ -6,7 +6,7 @@
   'use strict';
 
   const STORAGE_KEY = 'lunch-face-studio-v2';
-  const BUILD = '13';
+  const BUILD = '14';
 
   const WIDGETS = {
     time: { label: '时间', preview: '12:00', kind: 'text', size: 86, prefix: 'tv_time', x: 45, y: 116 },
@@ -371,7 +371,7 @@
 
   function drawMeasure(g, x1, y1, x2, y2) {
     g.save();
-    g.strokeStyle = 'rgba(216,255,69,0.7)';
+    g.strokeStyle = 'rgba(224,105,43,0.85)';
     g.lineWidth = 1;
     g.beginPath();
     g.moveTo(x1, y1);
@@ -396,7 +396,7 @@
 
     if (guides.v) {
       ctx.save();
-      ctx.strokeStyle = 'rgba(216,255,69,0.5)';
+      ctx.strokeStyle = 'rgba(224,105,43,0.55)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(d.w / 2, 0);
@@ -406,7 +406,7 @@
     }
     if (guides.h) {
       ctx.save();
-      ctx.strokeStyle = 'rgba(216,255,69,0.5)';
+      ctx.strokeStyle = 'rgba(224,105,43,0.55)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(0, d.h / 2);
@@ -419,7 +419,7 @@
     if (w) {
       const p = LunchFace.widgetXY(ctx, w, state, now);
       ctx.save();
-      ctx.strokeStyle = '#d8ff45';
+      ctx.strokeStyle = '#e0692b';
       ctx.lineWidth = 1;
       ctx.setLineDash([4, 3]);
       ctx.strokeRect(p.x - 0.5, p.y - 0.5, p.w + 1, p.h + 1);

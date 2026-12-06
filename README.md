@@ -4,6 +4,8 @@
 
 一个跑在浏览器里的 Lunch 表盘编辑器，操作逻辑参考 Figma：默认是一张空表盘，左侧组件栏把控件拖进画布，选中后右侧改坐标、字号、字体、颜色，最后导出 PNG 或可直接编译的 Android 布局。
 
+界面视觉走 Atompunk（原子时代复古未来）路线：奶油底、橙 + 青绿、铬合金表壳、放射星芒，标题用 Bank Gothic / Bahnschrift 一类的几何字。
+
 参考项目：[dudu-cyan/Lunch](https://github.com/dudu-cyan/Lunch)
 
 ## 打开
