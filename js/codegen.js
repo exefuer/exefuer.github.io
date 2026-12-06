@@ -6,7 +6,7 @@
   'use strict';
 
   const PKG = 'com.dudu.watchface.mine';
-  const BUILD = '29';
+  const BUILD = '30';
 
   // 用户在网页里填的应用包名；不合法就退回默认值
   function pkgOf(state) {
@@ -96,22 +96,20 @@
     const alignH = align.indexOf('h') >= 0;
     const alignV = align.indexOf('v') >= 0;
 
-    // ConstraintLayout：未居中的轴用 parent 约束 + margin 定位，居中的轴两端约束 + bias 0.5
+    // ConstraintLayout：四边都挂约束（Android Studio 里能看到四个锚点/绳子）
+    // 未居中的轴：bias=0 + start/top margin 定位，end/bottom 只做锚定，不影响位置
+    // 居中的轴：bias=0.5，两端约束
     const margins = [];
     if (!alignH) margins.push('    android:layout_marginStart="' + x + 'dp"');
     if (!alignV) margins.push('    android:layout_marginTop="' + y + 'dp"');
 
     const constraints = [];
     constraints.push('    app:layout_constraintStart_toStartOf="parent"');
-    if (alignH) {
-      constraints.push('    app:layout_constraintEnd_toEndOf="parent"');
-      constraints.push('    app:layout_constraintHorizontal_bias="0.5"');
-    }
+    constraints.push('    app:layout_constraintEnd_toEndOf="parent"');
+    constraints.push('    app:layout_constraintHorizontal_bias="' + (alignH ? '0.5' : '0') + '"');
     constraints.push('    app:layout_constraintTop_toTopOf="parent"');
-    if (alignV) {
-      constraints.push('    app:layout_constraintBottom_toBottomOf="parent"');
-      constraints.push('    app:layout_constraintVertical_bias="0.5"');
-    }
+    constraints.push('    app:layout_constraintBottom_toBottomOf="parent"');
+    constraints.push('    app:layout_constraintVertical_bias="' + (alignV ? '0.5' : '0') + '"');
 
     if (w.type === 'line') {
       L.push('<View');
@@ -199,7 +197,7 @@
       '<?xml version="1.0" encoding="utf-8"?>',
       '<!-- 由 Lunch 表盘工坊生成 · layout_watchface.xml · build ' + BUILD + ' -->',
       '<!-- 需要依赖：implementation("androidx.constraintlayout:constraintlayout:2.1.4") -->',
-      '<!-- ConstraintLayout：' + (state.canvas ? state.canvas.w + ' × ' + state.canvas.h : '320 × 320') + ' 画布；未居中的轴用 constraint + margin，居中的轴用两端约束 + bias -->',
+      '<!-- ConstraintLayout：' + (state.canvas ? state.canvas.w + ' × ' + state.canvas.h : '320 × 320') + ' 画布；四边都有约束，未居中的轴 bias=0 用 margin 定位，居中的轴 bias=0.5 -->',
       state.widgets.some(function (w) { return w.type === 'arc'; })
         ? '<!-- 包名：' + pkgOf(state) + '（来自网页里的「应用包名」；手改时要同步改 ArcTextView 前缀） -->'
         : null,
@@ -635,10 +633,9 @@
       '布局说明',
       '--------',
       '· 根布局是 androidx.constraintlayout.widget.ConstraintLayout。',
-      '· 画布 ' + (state.canvas ? state.canvas.w + ' × ' + state.canvas.h : '320 × 320') + ' dp，未居中的轴用 constraintStart/Top + marginStart/Top 定位，对应画布 X/Y。',
-      '· 居中的轴用「两端约束 + bias 0.5」：',
-      '  app:layout_constraintStart_toStartOf="parent" + End_toEndOf="parent" + Horizontal_bias="0.5"，',
-      '  垂直同理，所以换分辨率依然左右对称。',
+      '· 画布 ' + (state.canvas ? state.canvas.w + ' × ' + state.canvas.h : '320 × 320') + ' dp，每个控件四边都挂了 parent 约束。',
+      '· 未居中的轴：bias=0 + layout_marginStart/Top 定位，对应画布 X/Y（右侧/下侧的约束只做锚定）。',
+      '· 居中的轴：bias=0.5，两端约束，换分辨率依然对称。',
       '· 需要保证工程里引入了 ConstraintLayout 依赖：',
       '  implementation("androidx.constraintlayout:constraintlayout:2.1.4")',
       '· 上传的字体只用于网页预览，不会打进导出工程。',
