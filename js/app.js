@@ -6,7 +6,7 @@
   'use strict';
 
   const STORAGE_KEY = 'lunch-face-studio-v2';
-  const BUILD = '32';
+  const BUILD = '33';
 
   const WIDGETS = {
     time: { label: '时间', preview: '12:00', kind: 'text', size: 86, prefix: 'tv_time', x: 45, y: 116 },
@@ -1826,7 +1826,9 @@
         return;
       }
       if (e.key === 'Escape') {
-        if (modalOpen) closeModal();
+        const welcome = document.getElementById('welcome');
+        if (welcome && !welcome.hidden) closeWelcome();
+        else if (modalOpen) closeModal();
         else if (document.body.classList.contains('focus')) exitFocus();
         else { selectedId = null; syncUI(); }
         return;
@@ -1860,6 +1862,32 @@
     });
   }
 
+  /* ---------- welcome ---------- */
+
+  const WELCOME_KEY = 'lunch-face-welcome-v1';
+
+  function showWelcome() {
+    const el = document.getElementById('welcome');
+    if (el) el.hidden = false;
+  }
+
+  function closeWelcome() {
+    const el = document.getElementById('welcome');
+    if (!el) return;
+    el.hidden = true;
+    const hide = document.getElementById('welcome-hide');
+    try {
+      if (!hide || hide.checked) localStorage.setItem(WELCOME_KEY, '1');
+    } catch (err) { /* ignore */ }
+  }
+
+  function maybeShowWelcome() {
+    if (String(location.hash || '').indexOf('#export') === 0) return;
+    let seen = false;
+    try { seen = localStorage.getItem(WELCOME_KEY) === '1'; } catch (err) { /* ignore */ }
+    if (!seen) showWelcome();
+  }
+
   /* ---------- init ---------- */
 
   function init() {
@@ -1879,6 +1907,15 @@
     document.getElementById('btn-dl').addEventListener('click', downloadCurrent);
     const modalBgExport = document.getElementById('btn-bg-export');
     if (modalBgExport) modalBgExport.addEventListener('click', exportBackground);
+
+    const helpBtn = document.getElementById('btn-help');
+    if (helpBtn) helpBtn.addEventListener('click', showWelcome);
+    const welcomeStart = document.getElementById('welcome-start');
+    if (welcomeStart) welcomeStart.addEventListener('click', closeWelcome);
+    document.querySelectorAll('[data-welcome-close]').forEach(function (el) {
+      el.addEventListener('click', closeWelcome);
+    });
+    maybeShowWelcome();
 
     document.getElementById('btn-focus').addEventListener('click', function () {
       if (document.body.classList.contains('focus')) exitFocus();

@@ -726,6 +726,46 @@ body.focus .watch { width: min(78vh, 620px); }
 /* ---------- modal ---------- */
 
 .modal { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 24px; }
+
+/* ---------- welcome ---------- */
+
+.welcome { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 24px; }
+.welcome[hidden] { display: none; }
+.welcome-backdrop { position: absolute; inset: 0; background: rgba(20, 22, 28, 0.45); backdrop-filter: blur(4px); }
+.welcome-card {
+  position: relative;
+  width: min(560px, 100%);
+  max-height: calc(100% - 24px);
+  overflow: auto;
+  padding: 24px 24px 16px;
+  border-radius: var(--shape-xl);
+  background: var(--surface-container-high);
+  box-shadow: 0 8px 12px rgba(0, 0, 0, 0.15), 0 24px 48px rgba(0, 0, 0, 0.25);
+  animation: rise 0.22s cubic-bezier(0.2, 0, 0, 1);
+}
+.welcome-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.welcome-head h3 { margin: 0; font-size: 22px; line-height: 28px; font-weight: 400; color: var(--on-surface); }
+.welcome-head p { margin: 6px 0 0; font-size: 13px; line-height: 20px; color: var(--on-surface-variant); }
+.welcome-steps { margin: 18px 0 0; padding: 0; list-style: none; counter-reset: step; display: flex; flex-direction: column; gap: 10px; }
+.welcome-steps li { position: relative; padding: 12px 14px 12px 48px; border-radius: var(--shape-md); background: var(--surface-container-lowest); counter-increment: step; }
+.welcome-steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 14px;
+  top: 12px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 12px;
+  font-weight: 600;
+  display: grid;
+  place-items: center;
+}
+.welcome-steps b { display: block; margin-bottom: 2px; font-size: 13px; font-weight: 500; color: var(--on-surface); }
+.welcome-steps span { font-size: 12px; line-height: 18px; color: var(--on-surface-variant); }
+.welcome-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; }
 .modal[hidden] { display: none; }
 .modal-backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.32); }
 
