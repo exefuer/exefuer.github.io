@@ -6,7 +6,7 @@
   'use strict';
 
   const STORAGE_KEY = 'lunch-face-studio-v2';
-  const BUILD = '27';
+  const BUILD = '28';
 
   const WIDGETS = {
     time: { label: '时间', preview: '12:00', kind: 'text', size: 86, prefix: 'tv_time', x: 45, y: 116 },
@@ -45,7 +45,7 @@
     canvas: { w: 320, h: 320 },
     fonts: {},
     widgets: [],
-    guides: [],
+    ropes: [],
     hour24: true,
     showSeconds: false,
     battery: 86,
@@ -68,8 +68,6 @@
   let selectedId = null;
   let dpr = 1;
   let drag = null;
-  let guideDrag = null;
-  let snappedGuide = null;
   let guides = { v: false, h: false };
   let modalOpen = false;
   let tipsDismissed = false;
@@ -100,19 +98,27 @@
     s.widgets = Array.isArray(s.widgets) ? s.widgets.filter(function (w) {
       return w && w.type !== 'imageButton';
     }) : [];
-    s.guides = (Array.isArray(s.guides) ? s.guides : []).filter(function (g) {
-      return g && (g.axis === 'x' || g.axis === 'y') && isFinite(g.pos);
-    }).map(function (g) {
-      const sides = g.axis === 'x' ? ['left', 'right'] : ['top', 'bottom'];
-      const bind = g.bind && typeof g.bind === 'object' &&
-        typeof g.bind.id === 'string' && sides.indexOf(g.bind.side) >= 0
-        ? { id: g.bind.id, side: g.bind.side }
-        : null;
-      return { axis: g.axis, pos: Math.round(Number(g.pos)), bind: bind };
+    // 绳子：从控件某条边垂直拉到画布边，显示边距；老版本的 guides 迁移过来
+    const SIDES = ['left', 'right', 'top', 'bottom'];
+    const ropeList = [];
+    if (Array.isArray(s.ropes)) {
+      s.ropes.forEach(function (r) {
+        if (r && typeof r.id === 'string' && SIDES.indexOf(r.side) >= 0) ropeList.push({ id: r.id, side: r.side });
+      });
+    }
+    if (Array.isArray(s.guides)) {
+      s.guides.forEach(function (g) {
+        if (g && g.bind && typeof g.bind.id === 'string' && SIDES.indexOf(g.bind.side) >= 0) {
+          ropeList.push({ id: g.bind.id, side: g.bind.side });
+        }
+      });
+    }
+    s.ropes = [];
+    ropeList.forEach(function (r) {
+      const dup = s.ropes.some(function (x) { return x.id === r.id && x.side === r.side; });
+      if (!dup) s.ropes.push(r);
     });
-    s.guides.forEach(function (g) {
-      if (g.bind && !s.widgets.some(function (w) { return w.id === g.bind.id; })) g.bind = null;
-    });
+    delete s.guides;
     s.widgets.forEach(function (w) {
       w.x = Number(w.x) || 0;
       w.y = Number(w.y) || 0;
@@ -400,9 +406,7 @@
     const w = selected();
     if (!w) return;
     state.widgets = state.widgets.filter(function (x) { return x.id !== w.id; });
-    state.guides.forEach(function (g) {
-      if (g.bind && g.bind.id === w.id) g.bind = null;
-    });
+    state.ropes = state.ropes.filter(function (r) { return r.id !== w.id; });
     selectedId = null;
     syncUI();
     commit();
@@ -506,87 +510,100 @@
     ];
   }
 
-  // 绳子的实际坐标：绑在“结”上就跟着控件走
-  function guidePos(g) {
-    if (g.bind) {
-      const w = state.widgets.find(function (x) { return x.id === g.bind.id; });
-      if (w) {
-        const p = LunchFace.widgetXY(ctx, w, state, new Date());
-        if (g.bind.side === 'left') return p.x;
-        if (g.bind.side === 'right') return p.x + p.w;
-        if (g.bind.side === 'top') return p.y;
-        if (g.bind.side === 'bottom') return p.y + p.h;
-      }
+  // 绳子：从控件某条边垂直拉到画布边缘，显示这条边的边距
+  function hasRope(w, side) {
+    return state.ropes.some(function (r) { return r.id === w.id && r.side === side; });
+  }
+
+  function toggleRope(w, side) {
+    const i = state.ropes.findIndex(function (r) { return r.id === w.id && r.side === side; });
+    if (i >= 0) {
+      state.ropes.splice(i, 1);
+      return false;
     }
-    return g.pos;
+    state.ropes.push({ id: w.id, side: side });
+    return true;
   }
 
-  function knotPoint(g, pos) {
-    if (!g.bind) return null;
-    const w = state.widgets.find(function (x) { return x.id === g.bind.id; });
+  function ropeGeometry(r, now) {
+    const w = state.widgets.find(function (x) { return x.id === r.id; });
     if (!w) return null;
-    const p = LunchFace.widgetXY(ctx, w, state, new Date());
-    if (g.bind.side === 'left' || g.bind.side === 'right') return { x: pos, y: p.y + p.h / 2 };
-    return { x: p.x + p.w / 2, y: pos };
+    const d = dims();
+    const p = LunchFace.widgetXY(ctx, w, state, now || new Date());
+    const cy = p.y + p.h / 2;
+    const cx = p.x + p.w / 2;
+    if (r.side === 'left') {
+      return { side: r.side, axis: 'h', x1: p.x, y1: cy, x2: 0, y2: cy, dist: Math.round(p.x), knot: { x: p.x, y: cy } };
+    }
+    if (r.side === 'right') {
+      return { side: r.side, axis: 'h', x1: p.x + p.w, y1: cy, x2: d.w, y2: cy, dist: Math.round(d.w - (p.x + p.w)), knot: { x: p.x + p.w, y: cy } };
+    }
+    if (r.side === 'top') {
+      return { side: r.side, axis: 'v', x1: cx, y1: p.y, x2: cx, y2: 0, dist: Math.round(p.y), knot: { x: cx, y: p.y } };
+    }
+    return { side: r.side, axis: 'v', x1: cx, y1: p.y + p.h, x2: cx, y2: d.h, dist: Math.round(d.h - (p.y + p.h)), knot: { x: cx, y: p.y + p.h } };
   }
 
-  function drawGuide(g, active) {
-    const d = dims();
-    const vertical = g.axis === 'x';
-    const value = Math.round(guidePos(g));
-    const pos = value + 0.5;
+  function drawRope(r, now) {
+    const g = ropeGeometry(r, now);
+    if (!g) return;
+    const len = Math.abs(g.axis === 'h' ? g.x2 - g.x1 : g.y2 - g.y1);
+    if (len < 0.5) return;
 
     ctx.save();
-    ctx.strokeStyle = active ? OVERLAY : OVERLAY_SOFT;
-    ctx.lineWidth = active ? 1.5 : 1;
+    ctx.strokeStyle = OVERLAY;
+    ctx.lineWidth = 1;
     ctx.setLineDash([5, 4]);
     ctx.beginPath();
-    if (vertical) { ctx.moveTo(pos, 0); ctx.lineTo(pos, d.h); }
-    else { ctx.moveTo(0, pos); ctx.lineTo(d.w, pos); }
+    ctx.moveTo(g.x1, g.y1);
+    ctx.lineTo(g.x2, g.y2);
     ctx.stroke();
     ctx.setLineDash([]);
 
     const a = 4;
     ctx.beginPath();
-    if (vertical) {
-      ctx.moveTo(pos - a, a); ctx.lineTo(pos, 0); ctx.lineTo(pos + a, a);
-      ctx.moveTo(pos - a, d.h - a); ctx.lineTo(pos, d.h); ctx.lineTo(pos + a, d.h - a);
+    if (g.axis === 'h') {
+      const dir = g.x2 < g.x1 ? -1 : 1;
+      ctx.moveTo(g.x2 - dir * a, g.y2 - a);
+      ctx.lineTo(g.x2, g.y2);
+      ctx.lineTo(g.x2 - dir * a, g.y2 + a);
     } else {
-      ctx.moveTo(a, pos - a); ctx.lineTo(0, pos); ctx.lineTo(a, pos + a);
-      ctx.moveTo(d.w - a, pos - a); ctx.lineTo(d.w, pos); ctx.lineTo(d.w - a, pos + a);
+      const dir = g.y2 < g.y1 ? -1 : 1;
+      ctx.moveTo(g.x2 - a, g.y2 - dir * a);
+      ctx.lineTo(g.x2, g.y2);
+      ctx.lineTo(g.x2 + a, g.y2 - dir * a);
     }
     ctx.stroke();
 
-    // 绑在控件上的“结”
-    const knot = knotPoint(g, pos);
-    if (knot) {
-      ctx.beginPath();
-      ctx.arc(knot.x, knot.y, 3.2, 0, Math.PI * 2);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fill();
-      ctx.strokeStyle = OVERLAY;
-      ctx.lineWidth = 1.4;
-      ctx.stroke();
-    }
-
-    // 位置数字
-    const label = String(value);
-    ctx.font = '600 8px "Segoe UI", system-ui, sans-serif';
-    ctx.textBaseline = 'middle';
-    const tw = ctx.measureText(label).width;
-    let bx, by;
-    if (vertical) {
-      bx = Math.min(Math.max(pos + 5, 2), d.w - tw - 10);
-      by = 10;
-    } else {
-      bx = 8;
-      by = Math.min(Math.max(pos - 10, 6), d.h - 16);
-    }
-    ctx.fillStyle = active ? OVERLAY : 'rgba(47,124,246,0.85)';
-    roundRect(ctx, bx, by, tw + 8, 12, 3);
-    ctx.fill();
+    // 结
+    ctx.beginPath();
+    ctx.arc(g.knot.x, g.knot.y, 3.2, 0, Math.PI * 2);
     ctx.fillStyle = '#FFFFFF';
-    ctx.fillText(label, bx + 4, by + 6.5);
+    ctx.fill();
+    ctx.strokeStyle = OVERLAY;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    // 距离数字
+    if (len >= 18) {
+      const label = String(g.dist);
+      ctx.font = '600 8px "Segoe UI", system-ui, sans-serif';
+      ctx.textBaseline = 'middle';
+      const tw = ctx.measureText(label).width;
+      let bx, by;
+      if (g.axis === 'h') {
+        bx = (g.x1 + g.x2) / 2 - tw / 2 - 4;
+        by = g.y1 - 17;
+      } else {
+        bx = g.x1 + 7;
+        by = (g.y1 + g.y2) / 2 - 6;
+      }
+      ctx.fillStyle = 'rgba(47,124,246,0.9)';
+      roundRect(ctx, bx, by, tw + 8, 12, 3);
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillText(label, bx + 4, by + 6.5);
+    }
     ctx.restore();
   }
 
@@ -620,9 +637,9 @@
       ctx.restore();
     }
 
-    // 手动参考线（绳子）
-    state.guides.forEach(function (g) {
-      drawGuide(g, (guideDrag && guideDrag.guide === g) || snappedGuide === g);
+    // 绳子：从控件边垂直拉到画布边
+    state.ropes.forEach(function (r) {
+      drawRope(r, now);
     });
 
     const w = selected();
@@ -662,16 +679,23 @@
       });
       ctx.restore();
 
-      // 四边圆点：点一下加参考线
+      // 四边圆点：点一下加/删这条边的绳子
       ctx.save();
-      ctx.fillStyle = OVERLAY;
-      ctx.strokeStyle = '#FFFFFF';
-      ctx.lineWidth = 1.5;
       handlePoints(p).forEach(function (hpt) {
+        const on = hasRope(w, hpt.side);
         ctx.beginPath();
-        ctx.arc(hpt.x, hpt.y, 4.5, 0, Math.PI * 2);
+        ctx.arc(hpt.x, hpt.y, on ? 5.5 : 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = on ? '#FFFFFF' : OVERLAY;
         ctx.fill();
+        ctx.strokeStyle = on ? OVERLAY : '#FFFFFF';
+        ctx.lineWidth = 1.5;
         ctx.stroke();
+        if (on) {
+          ctx.beginPath();
+          ctx.arc(hpt.x, hpt.y, 2, 0, Math.PI * 2);
+          ctx.fillStyle = OVERLAY;
+          ctx.fill();
+        }
       });
       ctx.restore();
     }
@@ -692,24 +716,6 @@
     guides.v = vGuide;
     guides.h = hGuide;
 
-    // 手动参考线：左 / 中 / 右、上 / 中 / 下都吸
-    let bestX = null;
-    let bestY = null;
-    state.guides.forEach(function (g) {
-      const pos = guidePos(g);
-      const values = g.axis === 'x' ? [sx, sx + m.w / 2, sx + m.w] : [sy, sy + m.h / 2, sy + m.h];
-      values.forEach(function (c) {
-        const delta = pos - c;
-        if (Math.abs(delta) <= 4) {
-          if (g.axis === 'x' && (!bestX || Math.abs(delta) < Math.abs(bestX.delta))) bestX = { delta: delta, g: g };
-          if (g.axis === 'y' && (!bestY || Math.abs(delta) < Math.abs(bestY.delta))) bestY = { delta: delta, g: g };
-        }
-      });
-    });
-    if (bestX) sx += bestX.delta;
-    if (bestY) sy += bestY.delta;
-    snappedGuide = bestX ? bestX.g : (bestY ? bestY.g : null);
-
     return { x: Math.round(sx), y: Math.round(sy) };
   }
 
@@ -725,71 +731,48 @@
     return null;
   }
 
-  function hitGuide(pt) {
-    for (let i = state.guides.length - 1; i >= 0; i--) {
-      const g = state.guides[i];
-      if (Math.abs((g.axis === 'x' ? pt.x : pt.y) - guidePos(g)) <= 4) return g;
+  function distToSegment(px, py, x1, y1, x2, y2) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const len2 = dx * dx + dy * dy;
+    let t = len2 ? ((px - x1) * dx + (py - y1) * dy) / len2 : 0;
+    t = Math.max(0, Math.min(1, t));
+    const cx = x1 + t * dx;
+    const cy = y1 + t * dy;
+    return Math.hypot(px - cx, py - cy);
+  }
+
+  function hitRope(pt) {
+    const now = new Date();
+    for (let i = state.ropes.length - 1; i >= 0; i--) {
+      const g = ropeGeometry(state.ropes[i], now);
+      if (!g) continue;
+      if (distToSegment(pt.x, pt.y, g.x1, g.y1, g.x2, g.y2) <= 5) return state.ropes[i];
     }
     return null;
-  }
-
-  function addGuide(axis, pos, bind) {
-    const d = dims();
-    const limit = axis === 'x' ? d.w : d.h;
-    const value = clamp(Math.round(pos), 0, limit);
-    const found = state.guides.find(function (g) {
-      if (g.axis !== axis) return false;
-      if (bind) return g.bind && g.bind.id === bind.id && g.bind.side === bind.side;
-      return !g.bind && Math.abs(guidePos(g) - value) <= 1;
-    });
-    if (found) {
-      if (bind) { found.bind = bind; found.pos = value; }
-      return found;
-    }
-    const g = { axis: axis, pos: value, bind: bind || null };
-    state.guides.push(g);
-    return g;
-  }
-
-  function removeGuide(g) {
-    const i = state.guides.indexOf(g);
-    if (i >= 0) state.guides.splice(i, 1);
   }
 
   function syncGuideUI() {
     const btn = document.getElementById('btn-guides-clear');
     if (!btn) return;
-    btn.hidden = state.guides.length === 0;
-    btn.textContent = '清除参考线（' + state.guides.length + '）';
+    btn.hidden = state.ropes.length === 0;
+    btn.textContent = '清除绳子（' + state.ropes.length + '）';
   }
 
   function bindCanvas() {
     canvas.addEventListener('pointerdown', function (e) {
       const pt = toDesign(e);
 
-      // 1. 点在选中框的圆点上：从这里拉一条参考线，并和这个“结”绑定
+      // 1. 点在选中框的圆点上：加/删这条边的绳子
       const handle = hitHandle(pt);
       if (handle) {
-        snappedGuide = null;
         const owner = selected();
-        const bind = owner ? { id: owner.id, side: handle.side } : null;
-        const g = addGuide(handle.axis, handle.pos, bind);
-        guideDrag = { guide: g, start: pt, moved: false };
-        syncGuideUI();
-        try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
-        canvas.style.cursor = 'grabbing';
-        e.preventDefault();
-        return;
-      }
-
-      // 2. 点在已有参考线上：拖动它（真正拖动后才解除绑定）
-      const guide = hitGuide(pt);
-      if (guide) {
-        snappedGuide = null;
-        guide.pos = guidePos(guide);
-        guideDrag = { guide: guide, start: pt, moved: false };
-        try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
-        canvas.style.cursor = 'grabbing';
+        if (owner) {
+          const on = toggleRope(owner, handle.side);
+          syncGuideUI();
+          commit();
+          toast(on ? '已加绳子：' + handle.side + ' 边到画布的距离' : '绳子已移除');
+        }
         e.preventDefault();
         return;
       }
@@ -813,23 +796,8 @@
     canvas.addEventListener('pointermove', function (e) {
       const pt = toDesign(e);
 
-      if (guideDrag) {
-        const d = dims();
-        const g = guideDrag.guide;
-        if (!guideDrag.moved) {
-          if (Math.abs(pt.x - guideDrag.start.x) + Math.abs(pt.y - guideDrag.start.y) <= 2) return;
-          guideDrag.moved = true;
-          g.bind = null;
-        }
-        const limit = g.axis === 'x' ? d.w : d.h;
-        g.pos = clamp(Math.round(g.axis === 'x' ? pt.x : pt.y), 0, limit);
-        return;
-      }
-
       if (!drag) {
-        if (hitHandle(pt)) canvas.style.cursor = 'copy';
-        else if (hitGuide(pt)) canvas.style.cursor = 'grab';
-        else canvas.style.cursor = hitTest(pt) ? 'move' : 'default';
+        canvas.style.cursor = hitHandle(pt) ? 'pointer' : (hitTest(pt) ? 'move' : 'default');
         return;
       }
       const w = state.widgets.find(function (x) { return x.id === drag.id; });
@@ -854,42 +822,9 @@
     });
 
     canvas.addEventListener('pointerup', function (e) {
-      if (guideDrag) {
-        const g = guideDrag.guide;
-        // 松手时如果靠近选中控件的某条边，就把这条绳绑到那个“结”上
-        if (!g.bind && guideDrag.moved) {
-          const w = selected();
-          if (w) {
-            const p = boxOf(w);
-            const edges = [
-              { side: 'left', label: '左', axis: 'x', pos: p.x },
-              { side: 'right', label: '右', axis: 'x', pos: p.x + p.w },
-              { side: 'top', label: '上', axis: 'y', pos: p.y },
-              { side: 'bottom', label: '下', axis: 'y', pos: p.y + p.h }
-            ];
-            let best = null;
-            edges.forEach(function (edge) {
-              if (edge.axis !== g.axis) return;
-              const delta = Math.abs(edge.pos - g.pos);
-              if (delta <= 6 && (!best || delta < best.delta)) best = { edge: edge, delta: delta };
-            });
-            if (best) {
-              g.bind = { id: w.id, side: best.edge.side };
-              g.pos = Math.round(best.edge.pos);
-              toast('参考线已绑定到控件的「' + best.edge.label + '」边');
-            }
-          }
-        }
-        commit();
-        guideDrag = null;
-        canvas.style.cursor = 'default';
-        try { canvas.releasePointerCapture(e.pointerId); } catch (err) { /* ignore */ }
-        return;
-      }
       if (!drag) return;
       if (drag.moved) commit();
       drag = null;
-      snappedGuide = null;
       guides.v = false;
       guides.h = false;
       canvas.style.cursor = 'move';
@@ -898,25 +833,24 @@
 
     canvas.addEventListener('pointercancel', function () {
       drag = null;
-      guideDrag = null;
-      snappedGuide = null;
       guides.v = false;
       guides.h = false;
     });
 
-    // 双击参考线删除
+    // 双击绳子删除
     canvas.addEventListener('dblclick', function (e) {
-      const g = hitGuide(toDesign(e));
-      if (g) {
-        removeGuide(g);
+      const r = hitRope(toDesign(e));
+      if (r) {
+        const i = state.ropes.indexOf(r);
+        if (i >= 0) state.ropes.splice(i, 1);
         syncGuideUI();
         commit();
-        toast('参考线已删除');
+        toast('绳子已删除');
       }
     });
 
     canvas.addEventListener('pointerleave', function () {
-      if (!drag && !guideDrag) canvas.style.cursor = 'default';
+      if (!drag) canvas.style.cursor = 'default';
     });
   }
 
@@ -1904,9 +1838,9 @@
     });
 
     document.getElementById('btn-clear').addEventListener('click', function () {
-      if (!state.widgets.length && !state.guides.length) return;
+      if (!state.widgets.length && !state.ropes.length) return;
       state.widgets = [];
-      state.guides = [];
+      state.ropes = [];
       selectedId = null;
       syncUI();
       commit();
@@ -1916,11 +1850,11 @@
     const clearGuides = document.getElementById('btn-guides-clear');
     if (clearGuides) {
       clearGuides.addEventListener('click', function () {
-        if (!state.guides.length) return;
-        state.guides = [];
+        if (!state.ropes.length) return;
+        state.ropes = [];
         syncGuideUI();
         commit();
-        toast('参考线已清除');
+        toast('绳子已清除');
       });
     }
 
