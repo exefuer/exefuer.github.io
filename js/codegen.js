@@ -6,7 +6,14 @@
   'use strict';
 
   const PKG = 'com.dudu.watchface.mine';
-  const BUILD = '25';
+  const BUILD = '26';
+
+  // 用户在网页里填的应用包名；不合法就退回默认值
+  function pkgOf(state) {
+    const raw = String((state && state.pkg) || '').trim();
+    if (/^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$/.test(raw)) return raw;
+    return PKG;
+  }
 
   function escXml(str) {
     return String(str == null ? '' : str)
@@ -151,7 +158,7 @@
     const spacing = (!w.tracking) ? 0 : w.tracking / w.size;
 
     if (w.type === 'arc') {
-      L.push('<com.dudu.watchface.mine.ArcTextView');
+      L.push('<' + pkgOf(state) + '.ArcTextView');
       L.push('    android:id="@+id/' + w.id + '"');
       L.push('    android:layout_width="wrap_content"');
       L.push('    android:layout_height="wrap_content"');
@@ -194,7 +201,7 @@
       '<!-- 需要依赖：implementation("androidx.constraintlayout:constraintlayout:2.1.4") -->',
       '<!-- ConstraintLayout：' + (state.canvas ? state.canvas.w + ' × ' + state.canvas.h : '320 × 320') + ' 画布；未居中的轴用 constraint + margin，居中的轴用两端约束 + bias -->',
       state.widgets.some(function (w) { return w.type === 'arc'; })
-        ? '<!-- 注意：如果改了包名，下面 ArcTextView 的全限定类名也要一起改，否则布局加载失败会只剩黑色 -->'
+        ? '<!-- 包名：' + pkgOf(state) + '（来自网页里的「应用包名」；手改时要同步改 ArcTextView 前缀） -->'
         : null,
       bg.type === 'image' ? '<!-- 背景图：把图片保存为 res/drawable/face_bg.png -->' : null,
       '<androidx.constraintlayout.widget.ConstraintLayout',
@@ -338,15 +345,14 @@
     ].filter(function (l) { return l !== null; }).join('\n');
 
     const body = [
-      'package ' + PKG + ';',
+      'package ' + pkgOf(state) + ';',
       '',
       imports,
       '',
       '/**',
       ' * ' + (state.name || '未命名表盘') + ' — 由 Lunch 表盘工坊生成（build ' + BUILD + '）。',
       ' *',
-      ' * 注意：package 要改成你自己工程的包名，',
-      ' * 同时把 res/xml/watchface_config.xml 里 watchface 属性的包名一起改掉。',
+      ' * 包名：' + pkgOf(state) + '（来自网页里的「应用包名」，改包名请回网页改）',
       ' *',
       ' * 布局：res/layout/layout_watchface.xml',
       ' */',
@@ -419,11 +425,11 @@
     return [
       '<?xml version="1.0" encoding="utf-8"?>',
       '<!-- 由 Lunch 表盘工坊生成 · build ' + BUILD + ' -->',
-      '<!-- 把 watchface 属性的包名换成你自己的包名 -->',
+      '<!-- 包名来自网页里的「应用包名」 -->',
       '<config',
       '    preview="@drawable/preview"',
       '    name="' + escXml(state.name || '未命名表盘') + '"',
-      '    watchface="' + PKG + '.WatchFaceImpl"',
+      '    watchface="' + pkgOf(state) + '.WatchFaceImpl"',
       '    settings_activity=""',
       '/>',
       ''
@@ -534,6 +540,7 @@
     add('三、检查清单');
     add('------------');
     add('[ ] 包名改成自己的（WatchFaceImpl.java + watchface_config.xml）');
+    add('    当前包名：' + pkgOf(state) + (pkgOf(state) === PKG ? '（默认值，建议回网页改成自己的）' : '（来自网页里的「应用包名」）'));
     if (usedFonts.length) add('[ ] 放好字体文件到 app/src/main/assets/fonts/');
     if (imgs.length) add('[ ] 放好上面列出的图片到 res/drawable/');
     add('[ ] 编译安装，在 Lunch 里长按表盘 → 添加表盘');
@@ -571,19 +578,17 @@
       'Lunch 表盘接入步骤',
       '==================',
       '',
-      '0. 先把包名换成自己的！',
+      '0. 包名：' + pkgOf(state),
       '',
-      '   生成代码用的是占位包名 ' + PKG + '，必须改成你自己工程的包名，',
-      '   而且要改两个地方，否则启动器找不到表盘：',
+      '   这个包名来自网页左侧的「应用包名」，生成的三处都会跟着用它：',
       '',
-      '   a) WatchFaceImpl.java / ArcTextView.java 第一行：package 你的包名;',
-      '   b) res/xml/watchface_config.xml：watchface="你的包名.WatchFaceImpl"',
+      '   a) WatchFaceImpl.java / ArcTextView.java 的 package',
+      '   b) res/xml/watchface_config.xml 的 watchface="' + pkgOf(state) + '.WatchFaceImpl"',
       widgets.some(function (w) { return w.type === 'arc'; })
-        ? '   c) layout_watchface.xml 里 ArcTextView 的全限定类名：com.你的包名.ArcTextView'
+        ? '   c) layout_watchface.xml 里 ArcTextView 的全限定类名'
         : null,
-      widgets.some(function (w) { return w.type === 'arc'; })
-        ? '      （漏改这一处，布局 inflate 会失败，表盘会只剩一片黑色）'
-        : null,
+      '',
+      '   如果和你的工程包名不一致，回网页改「应用包名」重新导出即可。',
       '',
       '1. 新建 Android 应用工程（包名用你自己的）',
       '',
@@ -608,8 +613,8 @@
       '   res/xml/watchface_config.xml',
       '   res/layout/layout_watchface.xml',
       bg.type === 'gradient' ? '   res/drawable/face_bg.xml' : null,
-      '   java/' + PKG.replace(/\./g, '/') + '/WatchFaceImpl.java（记得改包名和目录）',
-      widgets.some(function (w) { return w.type === 'arc'; }) ? '   java/' + PKG.replace(/\./g, '/') + '/ArcTextView.java（弧形文字用）' : null,
+      '   java/' + pkgOf(state).replace(/\./g, '/') + '/WatchFaceImpl.java',
+      widgets.some(function (w) { return w.type === 'arc'; }) ? '   java/' + pkgOf(state).replace(/\./g, '/') + '/ArcTextView.java（弧形文字用）' : null,
       '',
       '5. 准备图片与字体资源（不会自动带上，需要自己放）：',
       '',
@@ -646,7 +651,7 @@
 
   function arcView(state) {
     return [
-      'package ' + PKG + ';',
+      'package ' + pkgOf(state) + ';',
       '',
       'import android.content.Context;',
       'import android.content.res.ColorStateList;',
@@ -734,7 +739,7 @@
       },
       {
         key: 'java', label: 'WatchFaceImpl.java', file: 'WatchFaceImpl.java', lang: 'java',
-        path: 'java/' + PKG.replace(/\./g, '/') + '/WatchFaceImpl.java', content: java(state)
+        path: 'java/' + pkgOf(state).replace(/\./g, '/') + '/WatchFaceImpl.java', content: java(state)
       }
     ];
 
@@ -748,7 +753,7 @@
     if ((state.widgets || []).some(function (w) { return w.type === 'arc'; })) {
       list.push({
         key: 'arcview', label: 'ArcTextView.java', file: 'ArcTextView.java', lang: 'java',
-        path: 'java/' + PKG.replace(/\./g, '/') + '/ArcTextView.java', content: arcView(state)
+        path: 'java/' + pkgOf(state).replace(/\./g, '/') + '/ArcTextView.java', content: arcView(state)
       });
     }
 

@@ -894,6 +894,19 @@ body.focus .watch { width: min(78vh, 620px); }
 }
 .modal-foot code { font-family: var(--mono); color: var(--on-surface); }
 
+.text-input.is-invalid {
+  border-color: var(--error);
+  box-shadow: inset 0 0 0 1px var(--error);
+}
+#pkg-chip {
+  display: inline-block;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 18px;
+  vertical-align: middle;
+}
+
 .pkg-warn {
   display: inline-flex;
   align-items: center;

@@ -29,6 +29,12 @@
 10. **快捷键**：`Delete` 删除、`Ctrl+D` 复制、`Ctrl+Z` 撤销、`Ctrl+Shift+Z` 重做、`Esc` 取消选择。
 11. **导出**：`下载 PNG` 按画布尺寸 ×3 出图；`导出工程` 出 `watchface_config.xml`、`layout_watchface.xml`、`WatchFaceImpl.java`、渐变背景 drawable 和接入步骤。
 
+## 应用包名
+
+没选中控件时，右侧「应用包名」可以填自己的包名（如 `com.example.watchface`）。导出的
+`WatchFaceImpl.java` / `ArcTextView.java` 的 package、`watchface_config.xml` 的 watchface 属性、
+布局里 ArcTextView 的全限定类名都会自动用它，不用再手改。
+
 ## 坐标 → XML
 
 画布尺寸可调（默认 320 × 320），1 画布像素 = 1dp。控件导出成 **ConstraintLayout** 里的子 View：

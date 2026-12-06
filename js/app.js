@@ -6,7 +6,7 @@
   'use strict';
 
   const STORAGE_KEY = 'lunch-face-studio-v2';
-  const BUILD = '25';
+  const BUILD = '26';
 
   const WIDGETS = {
     time: { label: '时间', preview: '12:00', kind: 'text', size: 86, prefix: 'tv_time', x: 45, y: 116 },
@@ -39,6 +39,7 @@
 
   const DEFAULTS = {
     name: '未命名表盘',
+    pkg: 'com.dudu.watchface.mine',
     fg: '#FFFFFF',
     bg: { type: 'solid', color: '#000000', color2: '#141414', angle: 135, image: null },
     canvas: { w: 320, h: 320 },
@@ -94,6 +95,8 @@
     s.canvas.w = Math.max(80, Number(s.canvas.w) || 320);
     s.canvas.h = Math.max(80, Number(s.canvas.h) || 320);
     s.fonts = (s.fonts && typeof s.fonts === 'object') ? s.fonts : {};
+    if (typeof s.pkg !== 'string' || !s.pkg.trim()) s.pkg = DEFAULTS.pkg;
+    else s.pkg = s.pkg.trim();
     s.widgets = Array.isArray(s.widgets) ? s.widgets.filter(function (w) {
       return w && w.type !== 'imageButton';
     }) : [];
@@ -925,6 +928,11 @@
         '<input class="text-input" type="text" maxlength="18" id="insp-name" value="' + escapeAttr(state.name) + '">' +
       '</div>' +
       '<div class="insp-section">' +
+        '<div class="insp-label">应用包名</div>' +
+        '<input class="text-input" type="text" id="insp-pkg" spellcheck="false" placeholder="com.example.watchface" value="' + escapeAttr(state.pkg) + '">' +
+        '<p class="font-hint" id="pkg-hint">Java 的 package、watchface_config.xml 和 ArcTextView 都会用这个包名。</p>' +
+      '</div>' +
+      '<div class="insp-section">' +
         '<div class="insp-label">表盘尺寸</div>' +
         '<div class="preset-row">' +
           CANVAS_PRESETS.map(function (s) {
@@ -1124,6 +1132,22 @@
       nameInput.addEventListener('input', function () {
         state.name = nameInput.value;
         updateStageName();
+        scheduleCommit();
+      });
+    }
+
+    const pkgInput = document.getElementById('insp-pkg');
+    if (pkgInput) {
+      pkgInput.addEventListener('input', function () {
+        state.pkg = pkgInput.value.trim();
+        const ok = /^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$/.test(state.pkg);
+        pkgInput.classList.toggle('is-invalid', !ok && state.pkg.length > 0);
+        const hint = document.getElementById('pkg-hint');
+        if (hint) {
+          hint.textContent = ok
+            ? 'Java 的 package、watchface_config.xml 和 ArcTextView 都会用这个包名。'
+            : '格式不对：需要像 com.example.watchface 这样，至少两段，不能有中文或空格。';
+        }
         scheduleCommit();
       });
     }
@@ -1510,6 +1534,20 @@
     if (!file) { file = codeFiles[0]; modalTab = file.key; }
     document.getElementById('code-file').textContent = file.path;
     document.getElementById('code-body').textContent = file.content;
+
+    const pkgChip = document.getElementById('pkg-chip');
+    if (pkgChip) {
+      const pkg = state.pkg || DEFAULTS.pkg;
+      const valid = /^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$/.test(pkg);
+      pkgChip.textContent = valid ? '包名 ' + pkg : '包名待填';
+      const note = document.getElementById('pkg-note');
+      if (note) {
+        note.textContent = (pkg === DEFAULTS.pkg
+          ? '包名还是默认值，建议回左侧「应用包名」改成自己的。'
+          : '包名已按左侧「应用包名」生成。') +
+          '字体和图片不会自动带上，按「素材说明」放好文件再编译。';
+      }
+    }
   }
 
   function openModal() {
@@ -1550,7 +1588,8 @@
     if (state.bg && state.bg.type === 'image') images.push('face_bg.png');
 
     const items = [];
-    items.push('包名：<code>com.dudu.watchface.mine</code> 要改成你自己的（Java 和 watchface_config.xml 两处）');
+    items.push('包名：<code>' + escapeAttr(state.pkg || DEFAULTS.pkg) + '</code>' +
+      (state.pkg === DEFAULTS.pkg ? ' 还是默认值，建议在左侧「应用包名」改成你自己的' : '（已按你填的包名生成）'));
     if (fontNames.length) {
       items.push('字体：<code>' + fontNames.join(' / ') + '</code> 要自己放进 <code>app/src/main/assets/fonts/</code>（代码里已生成 applyFont）');
     }
