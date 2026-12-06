@@ -723,7 +723,7 @@ body.focus .watch { width: min(78vh, 620px); }
 /* 导出时自动弹出的提示卡 */
 .export-tips {
   position: absolute;
-  top: 108px;
+  top: 52px;
   left: 50%;
   z-index: 6;
   width: min(480px, 92%);
@@ -764,6 +764,22 @@ body.focus .watch { width: min(78vh, 620px); }
 }
 
 .export-tips-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+
+.bg-export {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  background: #fff4e0;
+  border-bottom: 1px solid var(--line);
+  font-size: 11px;
+  color: var(--muted);
+}
+.bg-export[hidden] { display: none; }
+.bg-export code { font-family: var(--mono); color: var(--primary-deep); }
+.bg-export .btn { flex: 0 0 auto; }
+.bg-download { margin-top: 8px; }
 
 .modal-head {
   display: flex;
@@ -807,7 +823,7 @@ body.focus .watch { width: min(78vh, 620px); }
 .tabs button:hover { color: var(--ink); }
 .tabs button.is-active { color: var(--primary-deep); border-bottom-color: var(--primary); font-weight: 700; }
 
-.code-area { flex: 1; min-height: 0; display: flex; flex-direction: column; background: #102024; }
+.code-area { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; background: #102024; }
 .code-meta {
   display: flex;
   align-items: center;

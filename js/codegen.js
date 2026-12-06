@@ -6,7 +6,7 @@
   'use strict';
 
   const PKG = 'com.dudu.watchface.mine';
-  const BUILD = '14';
+  const BUILD = '15';
 
   function escXml(str) {
     return String(str == null ? '' : str)
@@ -449,7 +449,7 @@
     add('  · 代码里用 R.drawable.battery 引用。');
     add('  · preview.png 可以直接用本页「下载 PNG」导出的图，改个名就行。');
     if (bg.type === 'image') {
-      add('  · face_bg.png 只在「图片背景」时使用，尺寸按画布 ' + state.canvas.w + '×' + state.canvas.h + 'dp 准备。');
+      add('  · face_bg.png 只在「图片背景」时使用；导出面板里的「下载裁切图」会直接生成按画布裁切好的版本。');
     }
     if (bg.type === 'gradient') {
       add('  · 渐变背景已经生成了 res/drawable/face_bg.xml，不用图片。');

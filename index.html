@@ -7,7 +7,7 @@
 <meta name="description" content="在浏览器里像 Figma 一样拖拽设计 Lunch 表盘，导出 PNG 与 Android 工程文件。">
 <meta name="theme-color" content="#f7ecd2">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%23f7ecd2'/%3E%3Ccircle cx='12' cy='12' r='2' fill='%23e0692b'/%3E%3Cellipse cx='12' cy='12' rx='8.6' ry='3.4' fill='none' stroke='%231c8c8c' stroke-width='1.2'/%3E%3Cellipse cx='12' cy='12' rx='8.6' ry='3.4' fill='none' stroke='%231c8c8c' stroke-width='1.2' transform='rotate(60 12 12)'/%3E%3Cellipse cx='12' cy='12' rx='8.6' ry='3.4' fill='none' stroke='%231c8c8c' stroke-width='1.2' transform='rotate(-60 12 12)'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=14">
+<link rel="stylesheet" href="css/style.css?v=15">
 </head>
 <body>
 <div class="app">
@@ -80,6 +80,7 @@
               <button class="btn btn-block" type="button" id="btn-bg-image">上传图片</button>
               <button class="btn btn-block" type="button" id="btn-bg-clear">移除</button>
             </div>
+            <button class="btn btn-block bg-download" type="button" id="btn-bg-export-panel">下载裁切后的背景图</button>
             <input type="file" id="bg-file" accept="image/*" hidden>
           </div>
         </section>
@@ -163,17 +164,6 @@
 <div class="modal" id="modal" hidden>
   <div class="modal-backdrop" data-close></div>
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-    <div class="export-tips" id="export-tips" hidden>
-      <div class="export-tips-head">
-        <span>导出前 3 件事</span>
-        <button class="icon-btn" type="button" id="tips-close" aria-label="关闭提示">✕</button>
-      </div>
-      <ul class="export-tips-list" id="export-tips-list"></ul>
-      <div class="export-tips-actions">
-        <button class="btn btn-mini" type="button" id="tips-assets">查看素材说明</button>
-        <button class="btn btn-mini btn-primary" type="button" id="tips-ok">知道了</button>
-      </div>
-    </div>
     <header class="modal-head">
       <div>
         <h3 id="modal-title">导出工程</h3>
@@ -182,6 +172,10 @@
       <button class="icon-btn" type="button" data-close aria-label="关闭">✕</button>
     </header>
     <nav class="tabs" id="export-tabs"></nav>
+    <div class="bg-export" id="bg-export" hidden>
+      <span>图片背景已按画布比例裁切好，可直接放进 <code>res/drawable/face_bg.png</code></span>
+      <button class="btn btn-mini" type="button" id="btn-bg-export">下载裁切图</button>
+    </div>
     <div class="code-area">
       <div class="code-meta">
         <span id="code-file" class="code-file"></span>
@@ -189,6 +183,17 @@
           <button class="btn btn-mini" id="btn-copy" type="button">复制</button>
           <button class="btn btn-mini" id="btn-dl" type="button">下载</button>
         </span>
+      </div>
+      <div class="export-tips" id="export-tips" hidden>
+        <div class="export-tips-head">
+          <span>导出前 3 件事</span>
+          <button class="icon-btn" type="button" id="tips-close" aria-label="关闭提示">✕</button>
+        </div>
+        <ul class="export-tips-list" id="export-tips-list"></ul>
+        <div class="export-tips-actions">
+          <button class="btn btn-mini" type="button" id="tips-assets">查看素材说明</button>
+          <button class="btn btn-mini btn-primary" type="button" id="tips-ok">知道了</button>
+        </div>
       </div>
       <pre class="code-body"><code id="code-body"></code></pre>
     </div>
@@ -208,8 +213,8 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/face.js?v=14"></script>
-<script src="js/codegen.js?v=14"></script>
-<script src="js/app.js?v=14"></script>
+<script src="js/face.js?v=15"></script>
+<script src="js/codegen.js?v=15"></script>
+<script src="js/app.js?v=15"></script>
 </body>
 </html>

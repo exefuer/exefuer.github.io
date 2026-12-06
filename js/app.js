@@ -6,7 +6,7 @@
   'use strict';
 
   const STORAGE_KEY = 'lunch-face-studio-v2';
-  const BUILD = '14';
+  const BUILD = '15';
 
   const WIDGETS = {
     time: { label: '时间', preview: '12:00', kind: 'text', size: 86, prefix: 'tv_time', x: 45, y: 116 },
@@ -975,12 +975,12 @@
         const img = new Image();
         img.onload = function () {
           const c = document.createElement('canvas');
-          const max = 720;
+          const max = 1280;
           const k = Math.min(1, max / Math.max(img.width, img.height));
           c.width = Math.round(img.width * k);
           c.height = Math.round(img.height * k);
           c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-          state.bg.image = c.toDataURL('image/jpeg', 0.82);
+          state.bg.image = c.toDataURL('image/jpeg', 0.86);
           state.bg.type = 'image';
           syncBackgroundUI();
           scheduleCommit();
@@ -997,6 +997,8 @@
       syncBackgroundUI();
       scheduleCommit();
     });
+    const panelBgExport = document.getElementById('btn-bg-export-panel');
+    if (panelBgExport) panelBgExport.addEventListener('click', exportBackground);
   }
 
   /* ---------- data ---------- */
@@ -1088,6 +1090,36 @@
     }, 'image/png');
   }
 
+  // 背景图按画布比例 cover 裁切后导出，可直接当 res/drawable/face_bg.png 用
+  function exportBackground() {
+    const bg = state.bg || {};
+    if (!bg.image) {
+      toast('当前没有图片背景');
+      return;
+    }
+    const d = dims();
+    const scale = 3;
+    const img = new Image();
+    img.onload = function () {
+      const c = document.createElement('canvas');
+      c.width = Math.round(d.w * scale);
+      c.height = Math.round(d.h * scale);
+      const g = c.getContext('2d');
+      const iw = img.naturalWidth || img.width;
+      const ih = img.naturalHeight || img.height;
+      const k = Math.max(c.width / iw, c.height / ih);
+      const dw = iw * k;
+      const dh = ih * k;
+      g.drawImage(img, (c.width - dw) / 2, (c.height - dh) / 2, dw, dh);
+      c.toBlob(function (blob) {
+        downloadBlob(blob, 'face_bg.png');
+        toast('背景图已导出 · ' + c.width + ' × ' + c.height);
+      }, 'image/png');
+    };
+    img.onerror = function () { toast('背景图加载失败'); };
+    img.src = bg.image;
+  }
+
   /* ---------- code modal ---------- */
 
   function refreshCode() {
@@ -1115,6 +1147,10 @@
     modalOpen = true;
     modal.hidden = false;
     document.body.style.overflow = 'hidden';
+    const bgBar = document.getElementById('bg-export');
+    if (bgBar) {
+      bgBar.hidden = !(state.bg && state.bg.type === 'image' && state.bg.image);
+    }
     refreshCode();
     showTips();
   }
@@ -1343,6 +1379,8 @@
     document.getElementById('btn-png').addEventListener('click', exportPng);
     document.getElementById('btn-copy').addEventListener('click', copyCurrent);
     document.getElementById('btn-dl').addEventListener('click', downloadCurrent);
+    const modalBgExport = document.getElementById('btn-bg-export');
+    if (modalBgExport) modalBgExport.addEventListener('click', exportBackground);
 
     document.getElementById('btn-focus').addEventListener('click', function () {
       if (document.body.classList.contains('focus')) exitFocus();
