@@ -6,7 +6,7 @@
   'use strict';
 
   const PKG = 'com.dudu.watchface.mine';
-  const BUILD = '24';
+  const BUILD = '25';
 
   function escXml(str) {
     return String(str == null ? '' : str)
@@ -193,6 +193,9 @@
       '<!-- 由 Lunch 表盘工坊生成 · layout_watchface.xml · build ' + BUILD + ' -->',
       '<!-- 需要依赖：implementation("androidx.constraintlayout:constraintlayout:2.1.4") -->',
       '<!-- ConstraintLayout：' + (state.canvas ? state.canvas.w + ' × ' + state.canvas.h : '320 × 320') + ' 画布；未居中的轴用 constraint + margin，居中的轴用两端约束 + bias -->',
+      state.widgets.some(function (w) { return w.type === 'arc'; })
+        ? '<!-- 注意：如果改了包名，下面 ArcTextView 的全限定类名也要一起改，否则布局加载失败会只剩黑色 -->'
+        : null,
       bg.type === 'image' ? '<!-- 背景图：把图片保存为 res/drawable/face_bg.png -->' : null,
       '<androidx.constraintlayout.widget.ConstraintLayout',
       '    xmlns:android="http://schemas.android.com/apk/res/android"',
@@ -573,8 +576,14 @@
       '   生成代码用的是占位包名 ' + PKG + '，必须改成你自己工程的包名，',
       '   而且要改两个地方，否则启动器找不到表盘：',
       '',
-      '   a) WatchFaceImpl.java 第一行：package 你的包名;',
+      '   a) WatchFaceImpl.java / ArcTextView.java 第一行：package 你的包名;',
       '   b) res/xml/watchface_config.xml：watchface="你的包名.WatchFaceImpl"',
+      widgets.some(function (w) { return w.type === 'arc'; })
+        ? '   c) layout_watchface.xml 里 ArcTextView 的全限定类名：com.你的包名.ArcTextView'
+        : null,
+      widgets.some(function (w) { return w.type === 'arc'; })
+        ? '      （漏改这一处，布局 inflate 会失败，表盘会只剩一片黑色）'
+        : null,
       '',
       '1. 新建 Android 应用工程（包名用你自己的）',
       '',
@@ -640,6 +649,7 @@
       'package ' + PKG + ';',
       '',
       'import android.content.Context;',
+      'import android.content.res.ColorStateList;',
       'import android.graphics.Canvas;',
       'import android.graphics.Paint;',
       'import android.graphics.Path;',
@@ -679,6 +689,14 @@
       '        }',
       '        String text = cs.toString();',
       '        Paint paint = getPaint();',
+      '        paint.setTextSize(getTextSize());',
+      '        paint.setTypeface(getTypeface());',
+      '        // TextView 的文字颜色是 ColorStateList，默认在 super.onDraw 里才解析；',
+      '        // 我们绕过了 super.onDraw，这里自己取一次，避免画成黑色',
+      '        ColorStateList colors = getTextColors();',
+      '        if (colors != null) {',
+      '            paint.setColor(colors.getColorForState(getDrawableState(), 0xFFFFFFFF));',
+      '        }',
       '        paint.setTextAlign(Paint.Align.LEFT);',
       '',
       '        float radius = Math.max(24f, radiusDp * getResources().getDisplayMetrics().density);',
