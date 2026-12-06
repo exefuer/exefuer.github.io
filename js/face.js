@@ -35,6 +35,59 @@
 
   const TEXT_TYPES = ['time', 'battery', 'steps', 'date', 'week', 'text'];
 
+  /* ---------- widget images ---------- */
+
+  const widgetImageCache = new Map();
+
+  function imageFor(src) {
+    if (!src) return null;
+    let rec = widgetImageCache.get(src);
+    if (!rec) {
+      rec = { img: new Image(), ready: false };
+      rec.img.onload = function () { rec.ready = true; };
+      rec.img.src = src;
+      widgetImageCache.set(src, rec);
+    }
+    return rec.ready ? rec.img : null;
+  }
+
+  function drawImageBox(ctx, w, p) {
+    const rec = imageFor(w.image);
+    const box = Math.max(1, w.size);
+    if (rec) {
+      const iw = rec.naturalWidth || rec.width || 1;
+      const ih = rec.naturalHeight || rec.height || 1;
+      const k = Math.min(box / iw, box / ih);
+      const dw = iw * k;
+      const dh = ih * k;
+      ctx.drawImage(rec, p.x + (box - dw) / 2, p.y + (box - dh) / 2, dw, dh);
+      return;
+    }
+    // 还没上传图片时的占位
+    ctx.save();
+    ctx.strokeStyle = 'rgba(140,140,150,0.9)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 3]);
+    roundRect(ctx, p.x + 0.5, p.y + 0.5, box - 1, box - 1, Math.min(7, box * 0.18));
+    ctx.stroke();
+    ctx.setLineDash([]);
+    const cx = p.x + box / 2;
+    const cy = p.y + box / 2;
+    ctx.fillStyle = 'rgba(140,140,150,0.9)';
+    ctx.beginPath();
+    ctx.arc(cx - box * 0.16, cy - box * 0.15, Math.max(1, box * 0.07), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(cx - box * 0.32, cy + box * 0.24);
+    ctx.lineTo(cx - box * 0.02, cy - box * 0.08);
+    ctx.lineTo(cx + box * 0.14, cy + box * 0.08);
+    ctx.lineTo(cx + box * 0.26, cy - box * 0.02);
+    ctx.lineTo(cx + box * 0.36, cy + box * 0.24);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
   /* ---------- colour ---------- */
 
   function hexToRgba(hex, alpha) {
@@ -109,7 +162,8 @@
 
   function measure(ctx, w, state, date) {
     if (w.type === 'line') return { w: Math.max(1, w.length), h: Math.max(1, w.size) };
-    if (w.type === 'batteryIcon' || w.type === 'stepsIcon' || w.type === 'ornament') {
+    if (w.type === 'batteryIcon' || w.type === 'stepsIcon' || w.type === 'ornament' ||
+        w.type === 'image' || w.type === 'imageButton') {
       return { w: w.size, h: w.size };
     }
     const text = textOf(w, state, date);
@@ -398,6 +452,11 @@
       if (w.variant === 'ring') drawRingArt(ctx, color, bgSolid, now);
       else drawAstroArt(ctx, color, bgSolid, now);
       ctx.restore();
+      return;
+    }
+
+    if (w.type === 'image' || w.type === 'imageButton') {
+      drawImageBox(ctx, w, p);
       return;
     }
 

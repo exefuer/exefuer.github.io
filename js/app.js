@@ -6,7 +6,7 @@
   'use strict';
 
   const STORAGE_KEY = 'lunch-face-studio-v2';
-  const BUILD = '20';
+  const BUILD = '21';
 
   const WIDGETS = {
     time: { label: '时间', preview: '12:00', kind: 'text', size: 86, prefix: 'tv_time', x: 45, y: 116 },
@@ -24,6 +24,14 @@
       svg: '<svg viewBox="0 0 24 24" width="18" height="18"><circle cx="14" cy="4.4" r="2.2" fill="currentColor"/><path d="M13.4 7.6l-1.6 5.4M13.4 8.6l4 1.4M13.2 9.2l-4.4 1.2M11.8 13l3.4 2.2 1 4M11.8 13l-3.8 1.8-1.4 3.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
     },
     ornament: { label: '装饰', preview: '✦', kind: 'ornament', size: 58, prefix: 'iv_ornament', x: 236, y: 74, variant: 'astro' },
+    image: {
+      label: '图片', preview: '▣', kind: 'image', size: 48, prefix: 'iv_image', x: 40, y: 200,
+      svg: '<svg viewBox="0 0 24 24" width="18" height="18"><rect x="2.5" y="4.5" width="19" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="8.4" cy="9.8" r="1.8" fill="currentColor"/><path d="M4.5 17.2l5-5 3.4 3 2.6-2.2 4 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    },
+    imageButton: {
+      label: '图片按钮', preview: '▷', kind: 'imageButton', size: 48, prefix: 'iv_button', x: 40, y: 200,
+      svg: '<svg viewBox="0 0 24 24" width="18" height="18"><rect x="2.5" y="4.5" width="19" height="15" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.6 9.2l5 2.8-5 2.8z" fill="currentColor"/></svg>'
+    },
     line: { label: '分割线', preview: '▬', kind: 'line', size: 2, length: 268, prefix: 'v_line', x: 26, y: 64 }
   };
 
@@ -100,6 +108,8 @@
       if (w.tracking === undefined) w.tracking = 0;
       if (w.fontId === undefined) w.fontId = '';
       if (w.align === undefined) w.align = '';
+      if (w.image === undefined) w.image = null;
+      if (w.imageName === undefined) w.imageName = '';
     });
     return s;
   }
@@ -214,6 +224,7 @@
   /* ---------- fonts ---------- */
 
   let fontInput = null;
+  let imgInput = null;
 
   function safeFontName(filename) {
     const dot = String(filename).lastIndexOf('.');
@@ -274,6 +285,61 @@
     commit();
   }
 
+  /* ---------- widget images ---------- */
+
+  function getImageInput() {
+    if (!imgInput) {
+      imgInput = document.createElement('input');
+      imgInput.type = 'file';
+      imgInput.accept = 'image/png,image/jpeg,image/webp,image/gif';
+      imgInput.style.display = 'none';
+      document.body.appendChild(imgInput);
+    }
+    return imgInput;
+  }
+
+  function pickWidgetImage(w) {
+    const input = getImageInput();
+    input.value = '';
+    input.onchange = function () {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      if (!/^image\//.test(file.type)) {
+        toast('请选择图片文件');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function () {
+        const img = new Image();
+        img.onload = function () {
+          const max = 512;
+          const k = Math.min(1, max / Math.max(img.width, img.height));
+          const c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(img.width * k));
+          c.height = Math.max(1, Math.round(img.height * k));
+          const g = c.getContext('2d');
+          g.drawImage(img, 0, 0, c.width, c.height);
+          w.image = c.toDataURL('image/png');
+          w.imageName = w.id + '.png';
+          syncInspector();
+          commit();
+          toast('图片已添加 · ' + c.width + ' × ' + c.height);
+        };
+        img.onerror = function () { toast('图片读取失败'); };
+        img.src = String(reader.result);
+      };
+      reader.readAsDataURL(file);
+    };
+    input.click();
+  }
+
+  function removeWidgetImage(w) {
+    w.image = null;
+    w.imageName = '';
+    syncInspector();
+    commit();
+  }
+
   /* ---------- widgets ---------- */
 
   function addWidget(type, x, y, centered) {
@@ -294,6 +360,7 @@
     if (type === 'text') w.text = def.text;
     if (type === 'line') w.length = def.length;
     if (type === 'ornament') w.variant = 'astro';
+    if (type === 'image' || type === 'imageButton') { w.image = null; w.imageName = ''; }
 
     const m = LunchFace.measure(ctx, w, state, new Date());
     if (typeof x === 'number' && typeof y === 'number') {
@@ -971,6 +1038,32 @@
         ], w.variant || 'astro') + '</div>';
     }
 
+    if (kind === 'image' || kind === 'imageButton') {
+      const drawable = w.id;
+      html += '<div class="insp-section"><div class="insp-label">' +
+        (kind === 'imageButton' ? '按钮图片' : '图片') + '</div>';
+      if (w.image) {
+        html += '<div class="font-file">' +
+          '<span class="font-name">' + escapeAttr(drawable) + '.png</span>' +
+          '<button type="button" class="btn btn-mini" data-img="replace">更换</button>' +
+          '<button type="button" class="btn btn-mini" data-img="remove">移除</button>' +
+          '</div>' +
+          '<p class="font-hint">导出后把这张图保存为<br><code>app/src/main/res/drawable/' + escapeAttr(drawable) + '.png</code>。</p>';
+      } else {
+        html += '<button type="button" class="btn btn-block" data-img="upload">上传图片（PNG / JPG）</button>' +
+          '<p class="font-hint">建议用带透明通道的 PNG。<br>图片不会打进导出工程，需要自己放进 <code>res/drawable/</code>。</p>';
+      }
+      if (kind === 'imageButton') {
+        html += '<p class="font-hint">导出成 <code>ImageButton</code>，Java 里会生成一个空的点击回调。</p>';
+      }
+      html += '</div>';
+
+      html += '<div class="insp-section">' +
+        '<div class="field-head"><span>尺寸</span><span class="field-val" id="size-val">' + Math.round(w.size) + 'px</span></div>' +
+        '<input type="range" data-prop="size" min="12" max="200" step="1" value="' + Math.round(w.size) + '">' +
+        '</div>';
+    }
+
     if (kind === 'line') {
       html += '<div class="insp-section">' +
         '<div class="field-head"><span>长度</span><span class="field-val" id="len-val">' + Math.round(w.length) + 'px</span></div>' +
@@ -982,11 +1075,13 @@
         '</div>';
     }
 
-    html += '<div class="insp-section"><div class="insp-label">颜色</div>' +
-      '<div class="color-line">' +
-        '<input type="color" data-prop="colorInput" value="' + (w.color || state.fg) + '"' + (w.color ? '' : ' disabled') + '>' +
-        '<label class="check-line"><input type="checkbox" data-prop="inheritColor"' + (w.color ? '' : ' checked') + '> 跟随前景色</label>' +
-      '</div></div>';
+    if (kind !== 'image' && kind !== 'imageButton') {
+      html += '<div class="insp-section"><div class="insp-label">颜色</div>' +
+        '<div class="color-line">' +
+          '<input type="color" data-prop="colorInput" value="' + (w.color || state.fg) + '"' + (w.color ? '' : ' disabled') + '>' +
+          '<label class="check-line"><input type="checkbox" data-prop="inheritColor"' + (w.color ? '' : ' checked') + '> 跟随前景色</label>' +
+        '</div></div>';
+    }
 
     return html;
   }
@@ -1061,6 +1156,14 @@
         const act = btn.dataset.font;
         if (act === 'remove') removeFont(w);
         else pickFont(w);
+      });
+    });
+
+    inspector.querySelectorAll('[data-img]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const act = btn.dataset.img;
+        if (act === 'remove') removeWidgetImage(w);
+        else pickWidgetImage(w);
       });
     });
 
@@ -1407,6 +1510,11 @@
     if (has('batteryIcon')) { images.push('battery.png', 'charging.png'); }
     if (has('stepsIcon')) images.push('steps.png');
     if (has('ornament')) images.push('ornament.png');
+    state.widgets.forEach(function (w) {
+      if (w.type === 'image' || w.type === 'imageButton') {
+        images.push((w.imageName || (w.id + '.png')));
+      }
+    });
     if (state.bg && state.bg.type === 'image') images.push('face_bg.png');
 
     const items = [];
@@ -1415,6 +1523,13 @@
       items.push('字体：<code>' + fontNames.join(' / ') + '</code> 要自己放进 <code>app/src/main/assets/fonts/</code>（代码里已生成 applyFont）');
     }
     items.push('图片：<code>' + images.join(' / ') + '</code> 要自己放进 <code>res/drawable/</code>，文件名全小写');
+    const missing = state.widgets.filter(function (w) {
+      return (w.type === 'image' || w.type === 'imageButton') && !w.image;
+    });
+    if (missing.length) {
+      items.push('有 <code>' + missing.length + '</code> 个图片控件还没上传图片：<code>' +
+        missing.map(function (w) { return w.id; }).join(', ') + '</code>');
+    }
 
     document.getElementById('export-tips-list').innerHTML = items.map(function (t) {
       return '<li>' + t + '</li>';
