@@ -7,7 +7,7 @@
 <meta name="description" content="在浏览器里像 Figma 一样拖拽设计 Lunch 表盘，导出 PNG 与 Android 工程文件。">
 <meta name="theme-color" content="#FEF7FF">
 <link rel="icon" type="image/png" href="assets/ic_launcher.png">
-<link rel="stylesheet" href="css/style.css?v=19">
+<link rel="stylesheet" href="css/style.css?v=20">
 </head>
 <body>
 <div class="app">
@@ -143,7 +143,8 @@
           </button>
         </div>
 
-        <p class="stage-hint">拖动控件摆位置 · 方向键微调 · Delete 删除</p>
+        <p class="stage-hint">拖动摆位置 · 方向键微调 · 点选中框圆点加参考线 · 双击参考线删除</p>
+        <button class="stage-guides" id="btn-guides-clear" type="button" hidden>清除参考线（0）</button>
       </div>
     </section>
 
@@ -206,8 +207,8 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/face.js?v=19"></script>
-<script src="js/codegen.js?v=19"></script>
-<script src="js/app.js?v=19"></script>
+<script src="js/face.js?v=20"></script>
+<script src="js/codegen.js?v=20"></script>
+<script src="js/app.js?v=20"></script>
 </body>
 </html>

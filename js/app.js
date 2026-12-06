@@ -6,7 +6,7 @@
   'use strict';
 
   const STORAGE_KEY = 'lunch-face-studio-v2';
-  const BUILD = '19';
+  const BUILD = '20';
 
   const WIDGETS = {
     time: { label: '时间', preview: '12:00', kind: 'text', size: 86, prefix: 'tv_time', x: 45, y: 116 },
@@ -36,6 +36,7 @@
     canvas: { w: 320, h: 320 },
     fonts: {},
     widgets: [],
+    guides: [],
     hour24: true,
     showSeconds: false,
     battery: 86,
@@ -58,6 +59,8 @@
   let selectedId = null;
   let dpr = 1;
   let drag = null;
+  let guideDrag = null;
+  let snappedGuide = null;
   let guides = { v: false, h: false };
   let modalOpen = false;
   let tipsDismissed = false;
@@ -84,6 +87,11 @@
     s.canvas.h = Math.max(80, Number(s.canvas.h) || 320);
     s.fonts = (s.fonts && typeof s.fonts === 'object') ? s.fonts : {};
     s.widgets = Array.isArray(s.widgets) ? s.widgets : [];
+    s.guides = (Array.isArray(s.guides) ? s.guides : []).filter(function (g) {
+      return g && (g.axis === 'x' || g.axis === 'y') && isFinite(g.pos);
+    }).map(function (g) {
+      return { axis: g.axis, pos: Math.round(Number(g.pos)) };
+    });
     s.widgets.forEach(function (w) {
       w.x = Number(w.x) || 0;
       w.y = Number(w.y) || 0;
@@ -369,9 +377,12 @@
     watchEl.style.aspectRatio = d.w + ' / ' + d.h;
   }
 
+  const OVERLAY = '#2F7CF6';
+  const OVERLAY_SOFT = 'rgba(47,124,246,0.62)';
+
   function drawMeasure(g, x1, y1, x2, y2) {
     g.save();
-    g.strokeStyle = 'rgba(103,80,164,0.9)';
+    g.strokeStyle = OVERLAY;
     g.lineWidth = 1;
     g.beginPath();
     g.moveTo(x1, y1);
@@ -388,16 +399,85 @@
     g.restore();
   }
 
+  function roundRect(g, x, y, w, h, r) {
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.arcTo(x + w, y, x + w, y + h, r);
+    g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r);
+    g.arcTo(x, y, x + w, y, r);
+    g.closePath();
+  }
+
+  // 选中框四边的圆点：点一下就从这条边拉一条参考线出来
+  function handlePoints(p) {
+    return [
+      { side: 'left', axis: 'x', pos: p.x, x: p.x, y: p.y + p.h / 2 },
+      { side: 'right', axis: 'x', pos: p.x + p.w, x: p.x + p.w, y: p.y + p.h / 2 },
+      { side: 'top', axis: 'y', pos: p.y, x: p.x + p.w / 2, y: p.y },
+      { side: 'bottom', axis: 'y', pos: p.y + p.h, x: p.x + p.w / 2, y: p.y + p.h }
+    ];
+  }
+
+  function drawGuide(g, active) {
+    const d = dims();
+    const vertical = g.axis === 'x';
+    const pos = Math.round(g.pos) + 0.5;
+
+    ctx.save();
+    ctx.strokeStyle = active ? OVERLAY : OVERLAY_SOFT;
+    ctx.lineWidth = active ? 1.5 : 1;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    if (vertical) { ctx.moveTo(pos, 0); ctx.lineTo(pos, d.h); }
+    else { ctx.moveTo(0, pos); ctx.lineTo(d.w, pos); }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    const a = 4;
+    ctx.beginPath();
+    if (vertical) {
+      ctx.moveTo(pos - a, a); ctx.lineTo(pos, 0); ctx.lineTo(pos + a, a);
+      ctx.moveTo(pos - a, d.h - a); ctx.lineTo(pos, d.h); ctx.lineTo(pos + a, d.h - a);
+    } else {
+      ctx.moveTo(a, pos - a); ctx.lineTo(0, pos); ctx.lineTo(a, pos + a);
+      ctx.moveTo(d.w - a, pos - a); ctx.lineTo(d.w, pos); ctx.lineTo(d.w - a, pos + a);
+    }
+    ctx.stroke();
+
+    // 位置数字
+    const label = String(Math.round(g.pos));
+    ctx.font = '600 8px "Segoe UI", system-ui, sans-serif';
+    ctx.textBaseline = 'middle';
+    const tw = ctx.measureText(label).width;
+    let bx, by;
+    if (vertical) {
+      bx = Math.min(Math.max(pos + 5, 2), d.w - tw - 10);
+      by = 10;
+    } else {
+      bx = 8;
+      by = Math.min(Math.max(pos - 10, 6), d.h - 16);
+    }
+    ctx.fillStyle = active ? OVERLAY : 'rgba(47,124,246,0.85)';
+    roundRect(ctx, bx, by, tw + 8, 12, 3);
+    ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillText(label, bx + 4, by + 6.5);
+    ctx.restore();
+  }
+
   function frame(ts) {
     const d = dims();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const now = new Date();
     LunchFace.draw(ctx, state, now, ts / 1000);
 
+    // 画布中心参考线（拖动时临时出现）
     if (guides.v) {
       ctx.save();
-      ctx.strokeStyle = 'rgba(103,80,164,0.55)';
+      ctx.strokeStyle = OVERLAY_SOFT;
       ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
       ctx.beginPath();
       ctx.moveTo(d.w / 2, 0);
       ctx.lineTo(d.w / 2, d.h);
@@ -406,8 +486,9 @@
     }
     if (guides.h) {
       ctx.save();
-      ctx.strokeStyle = 'rgba(103,80,164,0.55)';
+      ctx.strokeStyle = OVERLAY_SOFT;
       ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
       ctx.beginPath();
       ctx.moveTo(0, d.h / 2);
       ctx.lineTo(d.w, d.h / 2);
@@ -415,19 +496,17 @@
       ctx.restore();
     }
 
+    // 手动参考线（绳子）
+    state.guides.forEach(function (g) {
+      drawGuide(g, (guideDrag && guideDrag.guide === g) || snappedGuide === g);
+    });
+
     const w = selected();
     if (w) {
       const p = LunchFace.widgetXY(ctx, w, state, now);
-      ctx.save();
-      ctx.strokeStyle = '#6750A4';
-      ctx.lineWidth = 1;
-      ctx.setLineDash([4, 3]);
-      ctx.strokeRect(p.x - 0.5, p.y - 0.5, p.w + 1, p.h + 1);
-      ctx.restore();
 
       const centeredH = hasAlign(w, 'h');
       const centeredV = hasAlign(w, 'v');
-
       if (centeredH && p.x > 6 && d.w - (p.x + p.w) > 6) {
         const cy = p.y + p.h / 2;
         drawMeasure(ctx, 0, cy, p.x, cy);
@@ -438,6 +517,39 @@
         drawMeasure(ctx, cx, 0, cx, p.y);
         drawMeasure(ctx, cx, p.y + p.h, cx, d.h);
       }
+
+      // 选中框
+      ctx.save();
+      ctx.strokeStyle = OVERLAY;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(p.x + 0.5, p.y + 0.5, Math.max(1, p.w - 1), Math.max(1, p.h - 1));
+      ctx.restore();
+
+      // 四角方块
+      ctx.save();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = OVERLAY;
+      ctx.fillStyle = '#FFFFFF';
+      [[p.x, p.y], [p.x + p.w, p.y], [p.x, p.y + p.h], [p.x + p.w, p.y + p.h]].forEach(function (c) {
+        ctx.beginPath();
+        ctx.rect(c[0] - 3.5, c[1] - 3.5, 7, 7);
+        ctx.fill();
+        ctx.stroke();
+      });
+      ctx.restore();
+
+      // 四边圆点：点一下加参考线
+      ctx.save();
+      ctx.fillStyle = OVERLAY;
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 1.5;
+      handlePoints(p).forEach(function (hpt) {
+        ctx.beginPath();
+        ctx.arc(hpt.x, hpt.y, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+      ctx.restore();
     }
 
     requestAnimationFrame(frame);
@@ -446,20 +558,109 @@
   function snap(w, x, y) {
     const d = dims();
     const m = LunchFace.measure(ctx, w, state, new Date());
-    let sx = Math.round(x);
-    let sy = Math.round(y);
+    let sx = x;
+    let sy = y;
+
     const vGuide = Math.abs(x + m.w / 2 - d.w / 2) <= 4;
     const hGuide = Math.abs(y + m.h / 2 - d.h / 2) <= 4;
-    if (vGuide) sx = Math.round(d.w / 2 - m.w / 2);
-    if (hGuide) sy = Math.round(d.h / 2 - m.h / 2);
+    if (vGuide) sx = d.w / 2 - m.w / 2;
+    if (hGuide) sy = d.h / 2 - m.h / 2;
     guides.v = vGuide;
     guides.h = hGuide;
-    return { x: sx, y: sy };
+
+    // 手动参考线：左 / 中 / 右、上 / 中 / 下都吸
+    let bestX = null;
+    let bestY = null;
+    state.guides.forEach(function (g) {
+      const values = g.axis === 'x' ? [sx, sx + m.w / 2, sx + m.w] : [sy, sy + m.h / 2, sy + m.h];
+      values.forEach(function (c) {
+        const delta = g.pos - c;
+        if (Math.abs(delta) <= 4) {
+          if (g.axis === 'x' && (!bestX || Math.abs(delta) < Math.abs(bestX.delta))) bestX = { delta: delta, g: g };
+          if (g.axis === 'y' && (!bestY || Math.abs(delta) < Math.abs(bestY.delta))) bestY = { delta: delta, g: g };
+        }
+      });
+    });
+    if (bestX) sx += bestX.delta;
+    if (bestY) sy += bestY.delta;
+    snappedGuide = bestX ? bestX.g : (bestY ? bestY.g : null);
+
+    return { x: Math.round(sx), y: Math.round(sy) };
+  }
+
+  function hitHandle(pt) {
+    const w = selected();
+    if (!w) return null;
+    const pts = handlePoints(boxOf(w));
+    for (let i = 0; i < pts.length; i++) {
+      const dx = pt.x - pts[i].x;
+      const dy = pt.y - pts[i].y;
+      if (dx * dx + dy * dy <= 100) return pts[i];
+    }
+    return null;
+  }
+
+  function hitGuide(pt) {
+    for (let i = state.guides.length - 1; i >= 0; i--) {
+      const g = state.guides[i];
+      if (Math.abs((g.axis === 'x' ? pt.x : pt.y) - g.pos) <= 4) return g;
+    }
+    return null;
+  }
+
+  function addGuide(axis, pos) {
+    const d = dims();
+    const limit = axis === 'x' ? d.w : d.h;
+    const value = clamp(Math.round(pos), 0, limit);
+    const found = state.guides.find(function (g) {
+      return g.axis === axis && Math.abs(g.pos - value) <= 1;
+    });
+    if (found) return found;
+    const g = { axis: axis, pos: value };
+    state.guides.push(g);
+    return g;
+  }
+
+  function removeGuide(g) {
+    const i = state.guides.indexOf(g);
+    if (i >= 0) state.guides.splice(i, 1);
+  }
+
+  function syncGuideUI() {
+    const btn = document.getElementById('btn-guides-clear');
+    if (!btn) return;
+    btn.hidden = state.guides.length === 0;
+    btn.textContent = '清除参考线（' + state.guides.length + '）';
   }
 
   function bindCanvas() {
     canvas.addEventListener('pointerdown', function (e) {
       const pt = toDesign(e);
+
+      // 1. 点在选中框的圆点上：从这里拉一条参考线
+      const handle = hitHandle(pt);
+      if (handle) {
+        snappedGuide = null;
+        const g = addGuide(handle.axis, handle.pos);
+        guideDrag = { guide: g, start: pt, moved: false };
+        syncGuideUI();
+        try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+        canvas.style.cursor = 'grabbing';
+        e.preventDefault();
+        return;
+      }
+
+      // 2. 点在已有参考线上：拖动它
+      const guide = hitGuide(pt);
+      if (guide) {
+        snappedGuide = null;
+        guideDrag = { guide: guide, start: pt, moved: false };
+        try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+        canvas.style.cursor = 'grabbing';
+        e.preventDefault();
+        return;
+      }
+
       const hit = hitTest(pt);
       if (!hit) {
         selectedId = null;
@@ -477,14 +678,25 @@
     });
 
     canvas.addEventListener('pointermove', function (e) {
+      const pt = toDesign(e);
+
+      if (guideDrag) {
+        const d = dims();
+        const g = guideDrag.guide;
+        const limit = g.axis === 'x' ? d.w : d.h;
+        g.pos = clamp(Math.round(g.axis === 'x' ? pt.x : pt.y), 0, limit);
+        if (Math.abs(pt.x - guideDrag.start.x) + Math.abs(pt.y - guideDrag.start.y) > 2) guideDrag.moved = true;
+        return;
+      }
+
       if (!drag) {
-        const pt = toDesign(e);
-        canvas.style.cursor = hitTest(pt) ? 'move' : 'default';
+        if (hitHandle(pt)) canvas.style.cursor = 'copy';
+        else if (hitGuide(pt)) canvas.style.cursor = 'grab';
+        else canvas.style.cursor = hitTest(pt) ? 'move' : 'default';
         return;
       }
       const w = state.widgets.find(function (x) { return x.id === drag.id; });
       if (!w) return;
-      const pt = toDesign(e);
 
       if (!drag.moved) {
         if (Math.abs(pt.x - drag.start.x) + Math.abs(pt.y - drag.start.y) > 3) drag.moved = true;
@@ -505,9 +717,17 @@
     });
 
     canvas.addEventListener('pointerup', function (e) {
+      if (guideDrag) {
+        commit();
+        guideDrag = null;
+        canvas.style.cursor = 'default';
+        try { canvas.releasePointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+        return;
+      }
       if (!drag) return;
       if (drag.moved) commit();
       drag = null;
+      snappedGuide = null;
       guides.v = false;
       guides.h = false;
       canvas.style.cursor = 'move';
@@ -516,12 +736,25 @@
 
     canvas.addEventListener('pointercancel', function () {
       drag = null;
+      guideDrag = null;
+      snappedGuide = null;
       guides.v = false;
       guides.h = false;
     });
 
+    // 双击参考线删除
+    canvas.addEventListener('dblclick', function (e) {
+      const g = hitGuide(toDesign(e));
+      if (g) {
+        removeGuide(g);
+        syncGuideUI();
+        commit();
+        toast('参考线已删除');
+      }
+    });
+
     canvas.addEventListener('pointerleave', function () {
-      if (!drag) canvas.style.cursor = 'default';
+      if (!drag && !guideDrag) canvas.style.cursor = 'default';
     });
   }
 
@@ -1049,6 +1282,7 @@
     syncInspector();
     syncBackgroundUI();
     syncEmptyHint();
+    syncGuideUI();
     updateStageName();
     updateStageMeta();
     document.getElementById('demo-battery').value = state.battery;
@@ -1398,13 +1632,25 @@
     });
 
     document.getElementById('btn-clear').addEventListener('click', function () {
-      if (!state.widgets.length) return;
+      if (!state.widgets.length && !state.guides.length) return;
       state.widgets = [];
+      state.guides = [];
       selectedId = null;
       syncUI();
       commit();
       toast('画布已清空');
     });
+
+    const clearGuides = document.getElementById('btn-guides-clear');
+    if (clearGuides) {
+      clearGuides.addEventListener('click', function () {
+        if (!state.guides.length) return;
+        state.guides = [];
+        syncGuideUI();
+        commit();
+        toast('参考线已清除');
+      });
+    }
 
     modal.querySelectorAll('[data-close]').forEach(function (el) {
       el.addEventListener('click', closeModal);

@@ -698,6 +698,20 @@ input[type="range"]::-moz-range-thumb {
 .stage-actions { display: flex; gap: 8px; }
 .stage-hint { margin: -6px 0 0; font-size: 11px; color: var(--on-surface-variant); letter-spacing: 0.02em; }
 
+.stage-guides {
+  margin: -10px 0 0;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--primary);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+}
+.stage-guides:hover { background: rgba(103, 80, 164, 0.08); }
+.stage-guides[hidden] { display: none; }
+
 /* focus */
 body.focus .topbar,
 body.focus .panel,
