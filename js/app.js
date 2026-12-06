@@ -6,7 +6,7 @@
   'use strict';
 
   const STORAGE_KEY = 'lunch-face-studio-v2';
-  const BUILD = '26';
+  const BUILD = '27';
 
   const WIDGETS = {
     time: { label: '时间', preview: '12:00', kind: 'text', size: 86, prefix: 'tv_time', x: 45, y: 116 },
@@ -103,7 +103,15 @@
     s.guides = (Array.isArray(s.guides) ? s.guides : []).filter(function (g) {
       return g && (g.axis === 'x' || g.axis === 'y') && isFinite(g.pos);
     }).map(function (g) {
-      return { axis: g.axis, pos: Math.round(Number(g.pos)) };
+      const sides = g.axis === 'x' ? ['left', 'right'] : ['top', 'bottom'];
+      const bind = g.bind && typeof g.bind === 'object' &&
+        typeof g.bind.id === 'string' && sides.indexOf(g.bind.side) >= 0
+        ? { id: g.bind.id, side: g.bind.side }
+        : null;
+      return { axis: g.axis, pos: Math.round(Number(g.pos)), bind: bind };
+    });
+    s.guides.forEach(function (g) {
+      if (g.bind && !s.widgets.some(function (w) { return w.id === g.bind.id; })) g.bind = null;
     });
     s.widgets.forEach(function (w) {
       w.x = Number(w.x) || 0;
@@ -392,6 +400,9 @@
     const w = selected();
     if (!w) return;
     state.widgets = state.widgets.filter(function (x) { return x.id !== w.id; });
+    state.guides.forEach(function (g) {
+      if (g.bind && g.bind.id === w.id) g.bind = null;
+    });
     selectedId = null;
     syncUI();
     commit();
@@ -495,10 +506,35 @@
     ];
   }
 
+  // 绳子的实际坐标：绑在“结”上就跟着控件走
+  function guidePos(g) {
+    if (g.bind) {
+      const w = state.widgets.find(function (x) { return x.id === g.bind.id; });
+      if (w) {
+        const p = LunchFace.widgetXY(ctx, w, state, new Date());
+        if (g.bind.side === 'left') return p.x;
+        if (g.bind.side === 'right') return p.x + p.w;
+        if (g.bind.side === 'top') return p.y;
+        if (g.bind.side === 'bottom') return p.y + p.h;
+      }
+    }
+    return g.pos;
+  }
+
+  function knotPoint(g, pos) {
+    if (!g.bind) return null;
+    const w = state.widgets.find(function (x) { return x.id === g.bind.id; });
+    if (!w) return null;
+    const p = LunchFace.widgetXY(ctx, w, state, new Date());
+    if (g.bind.side === 'left' || g.bind.side === 'right') return { x: pos, y: p.y + p.h / 2 };
+    return { x: p.x + p.w / 2, y: pos };
+  }
+
   function drawGuide(g, active) {
     const d = dims();
     const vertical = g.axis === 'x';
-    const pos = Math.round(g.pos) + 0.5;
+    const value = Math.round(guidePos(g));
+    const pos = value + 0.5;
 
     ctx.save();
     ctx.strokeStyle = active ? OVERLAY : OVERLAY_SOFT;
@@ -521,8 +557,20 @@
     }
     ctx.stroke();
 
+    // 绑在控件上的“结”
+    const knot = knotPoint(g, pos);
+    if (knot) {
+      ctx.beginPath();
+      ctx.arc(knot.x, knot.y, 3.2, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+      ctx.strokeStyle = OVERLAY;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    }
+
     // 位置数字
-    const label = String(Math.round(g.pos));
+    const label = String(value);
     ctx.font = '600 8px "Segoe UI", system-ui, sans-serif';
     ctx.textBaseline = 'middle';
     const tw = ctx.measureText(label).width;
@@ -648,9 +696,10 @@
     let bestX = null;
     let bestY = null;
     state.guides.forEach(function (g) {
+      const pos = guidePos(g);
       const values = g.axis === 'x' ? [sx, sx + m.w / 2, sx + m.w] : [sy, sy + m.h / 2, sy + m.h];
       values.forEach(function (c) {
-        const delta = g.pos - c;
+        const delta = pos - c;
         if (Math.abs(delta) <= 4) {
           if (g.axis === 'x' && (!bestX || Math.abs(delta) < Math.abs(bestX.delta))) bestX = { delta: delta, g: g };
           if (g.axis === 'y' && (!bestY || Math.abs(delta) < Math.abs(bestY.delta))) bestY = { delta: delta, g: g };
@@ -679,20 +728,25 @@
   function hitGuide(pt) {
     for (let i = state.guides.length - 1; i >= 0; i--) {
       const g = state.guides[i];
-      if (Math.abs((g.axis === 'x' ? pt.x : pt.y) - g.pos) <= 4) return g;
+      if (Math.abs((g.axis === 'x' ? pt.x : pt.y) - guidePos(g)) <= 4) return g;
     }
     return null;
   }
 
-  function addGuide(axis, pos) {
+  function addGuide(axis, pos, bind) {
     const d = dims();
     const limit = axis === 'x' ? d.w : d.h;
     const value = clamp(Math.round(pos), 0, limit);
     const found = state.guides.find(function (g) {
-      return g.axis === axis && Math.abs(g.pos - value) <= 1;
+      if (g.axis !== axis) return false;
+      if (bind) return g.bind && g.bind.id === bind.id && g.bind.side === bind.side;
+      return !g.bind && Math.abs(guidePos(g) - value) <= 1;
     });
-    if (found) return found;
-    const g = { axis: axis, pos: value };
+    if (found) {
+      if (bind) { found.bind = bind; found.pos = value; }
+      return found;
+    }
+    const g = { axis: axis, pos: value, bind: bind || null };
     state.guides.push(g);
     return g;
   }
@@ -713,11 +767,13 @@
     canvas.addEventListener('pointerdown', function (e) {
       const pt = toDesign(e);
 
-      // 1. 点在选中框的圆点上：从这里拉一条参考线
+      // 1. 点在选中框的圆点上：从这里拉一条参考线，并和这个“结”绑定
       const handle = hitHandle(pt);
       if (handle) {
         snappedGuide = null;
-        const g = addGuide(handle.axis, handle.pos);
+        const owner = selected();
+        const bind = owner ? { id: owner.id, side: handle.side } : null;
+        const g = addGuide(handle.axis, handle.pos, bind);
         guideDrag = { guide: g, start: pt, moved: false };
         syncGuideUI();
         try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
@@ -726,10 +782,11 @@
         return;
       }
 
-      // 2. 点在已有参考线上：拖动它
+      // 2. 点在已有参考线上：拖动它（真正拖动后才解除绑定）
       const guide = hitGuide(pt);
       if (guide) {
         snappedGuide = null;
+        guide.pos = guidePos(guide);
         guideDrag = { guide: guide, start: pt, moved: false };
         try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
         canvas.style.cursor = 'grabbing';
@@ -759,9 +816,13 @@
       if (guideDrag) {
         const d = dims();
         const g = guideDrag.guide;
+        if (!guideDrag.moved) {
+          if (Math.abs(pt.x - guideDrag.start.x) + Math.abs(pt.y - guideDrag.start.y) <= 2) return;
+          guideDrag.moved = true;
+          g.bind = null;
+        }
         const limit = g.axis === 'x' ? d.w : d.h;
         g.pos = clamp(Math.round(g.axis === 'x' ? pt.x : pt.y), 0, limit);
-        if (Math.abs(pt.x - guideDrag.start.x) + Math.abs(pt.y - guideDrag.start.y) > 2) guideDrag.moved = true;
         return;
       }
 
@@ -794,6 +855,31 @@
 
     canvas.addEventListener('pointerup', function (e) {
       if (guideDrag) {
+        const g = guideDrag.guide;
+        // 松手时如果靠近选中控件的某条边，就把这条绳绑到那个“结”上
+        if (!g.bind && guideDrag.moved) {
+          const w = selected();
+          if (w) {
+            const p = boxOf(w);
+            const edges = [
+              { side: 'left', label: '左', axis: 'x', pos: p.x },
+              { side: 'right', label: '右', axis: 'x', pos: p.x + p.w },
+              { side: 'top', label: '上', axis: 'y', pos: p.y },
+              { side: 'bottom', label: '下', axis: 'y', pos: p.y + p.h }
+            ];
+            let best = null;
+            edges.forEach(function (edge) {
+              if (edge.axis !== g.axis) return;
+              const delta = Math.abs(edge.pos - g.pos);
+              if (delta <= 6 && (!best || delta < best.delta)) best = { edge: edge, delta: delta };
+            });
+            if (best) {
+              g.bind = { id: w.id, side: best.edge.side };
+              g.pos = Math.round(best.edge.pos);
+              toast('参考线已绑定到控件的「' + best.edge.label + '」边');
+            }
+          }
+        }
         commit();
         guideDrag = null;
         canvas.style.cursor = 'default';
