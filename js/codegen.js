@@ -6,7 +6,7 @@
   'use strict';
 
   const PKG = 'com.dudu.watchface.mine';
-  const BUILD = '31';
+  const BUILD = '32';
 
   // 用户在网页里填的应用包名；不合法就退回默认值
   function pkgOf(state) {
@@ -216,6 +216,7 @@
       '<!-- 由 Lunch 表盘工坊生成 · layout_watchface.xml · build ' + BUILD + ' -->',
       '<!-- 需要依赖：implementation("androidx.constraintlayout:constraintlayout:2.1.4") -->',
       '<!-- ConstraintLayout：' + (state.canvas ? state.canvas.w + ' × ' + state.canvas.h : '320 × 320') + ' 画布；四边都有约束，未居中的轴 bias=0 用 margin 定位，居中的轴 bias=0.5 -->',
+      '<!-- 坐标是按浏览器渲染估算的，字体/系统渲染有差异，在 Android Studio 里可能错位几 dp，请对照预览微调 margin / textSize -->',
       state.widgets.some(function (w) { return w.type === 'arc'; })
         ? '<!-- 包名：' + pkgOf(state) + '（来自网页里的「应用包名」；手改时要同步改 ArcTextView 前缀） -->'
         : null,
@@ -701,6 +702,8 @@
       '· 画布 ' + (state.canvas ? state.canvas.w + ' × ' + state.canvas.h : '320 × 320') + ' dp，每个控件四边都挂了 parent 约束。',
       '· 未居中的轴：bias=0 + layout_marginStart/Top 定位，对应画布 X/Y（右侧/下侧的约束只做锚定）。',
       '· 居中的轴：bias=0.5，两端约束，换分辨率依然对称。',
+      '· 坐标和字号是按浏览器渲染估算的，Android Studio 里可能会错位几 dp，',
+      '  请在布局预览里对照微调 margin / textSize，再编译。',
       '· 需要保证工程里引入了 ConstraintLayout 依赖：',
       '  implementation("androidx.constraintlayout:constraintlayout:2.1.4")',
       '· 上传的字体只用于网页预览，不会打进导出工程。',
