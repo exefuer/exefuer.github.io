@@ -6,7 +6,7 @@
   'use strict';
 
   const PKG = 'com.dudu.watchface.mine';
-  const BUILD = '28';
+  const BUILD = '29';
 
   // 用户在网页里填的应用包名；不合法就退回默认值
   function pkgOf(state) {
@@ -615,6 +615,9 @@
       bg.type === 'gradient' ? '   res/drawable/face_bg.xml' : null,
       '   java/' + pkgOf(state).replace(/\./g, '/') + '/WatchFaceImpl.java',
       widgets.some(function (w) { return w.type === 'arc'; }) ? '   java/' + pkgOf(state).replace(/\./g, '/') + '/ArcTextView.java（弧形文字用）' : null,
+      widgets.some(function (w) { return w.type === 'arc'; }) ? '' : null,
+      widgets.some(function (w) { return w.type === 'arc'; }) ? '   弧形文字说明：Android Studio 的布局预览会把 ArcTextView 显示成普通文字，' : null,
+      widgets.some(function (w) { return w.type === 'arc'; }) ? '   真机上才是弧形。如果预览里是空白占位，先 Build → Make Project 再刷新预览。' : null,
       '',
       '5. 准备图片与字体资源（不会自动带上，需要自己放）：',
       '',
@@ -688,6 +691,12 @@
       '',
       '    @Override',
       '    protected void onDraw(Canvas canvas) {',
+      '        // Android Studio 的布局预览里直接画普通文字，方便摆位置；',
+      '        // 真机上才会走下面的圆弧绘制',
+      '        if (isInEditMode()) {',
+      '            super.onDraw(canvas);',
+      '            return;',
+      '        }',
       '        CharSequence cs = getText();',
       '        if (cs == null || cs.length() == 0) {',
       '            return;',
@@ -718,7 +727,16 @@
       '        } else {',
       '            path.addArc(oval, 90f + sweep / 2f, -sweep);',
       '        }',
-      '        canvas.drawTextOnPath(text, path, 0f, 0f, paint);',
+      '        // 往下挪一点，避免文字上半截被 View 边界裁掉',
+      '        try {',
+      '            canvas.save();',
+      '            canvas.translate(0f, getTextSize() * 0.18f);',
+      '            canvas.drawTextOnPath(text, path, 0f, 0f, paint);',
+      '            canvas.restore();',
+      '        } catch (Exception e) {',
+      '            // 极少数预览环境不支持 drawTextOnPath，退回普通文字',
+      '            super.onDraw(canvas);',
+      '        }',
       '    }',
       '}',
       ''
