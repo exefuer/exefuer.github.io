@@ -6,7 +6,7 @@
   'use strict';
 
   const STORAGE_KEY = 'lunch-face-studio-v2';
-  const BUILD = '22';
+  const BUILD = '23';
 
   const WIDGETS = {
     time: { label: '时间', preview: '12:00', kind: 'text', size: 86, prefix: 'tv_time', x: 45, y: 116 },
@@ -27,10 +27,6 @@
     image: {
       label: '图片', preview: '▣', kind: 'image', size: 48, prefix: 'iv_image', x: 40, y: 200,
       svg: '<svg viewBox="0 0 24 24" width="18" height="18"><rect x="2.5" y="4.5" width="19" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="8.4" cy="9.8" r="1.8" fill="currentColor"/><path d="M4.5 17.2l5-5 3.4 3 2.6-2.2 4 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-    },
-    imageButton: {
-      label: '图片按钮', preview: '▷', kind: 'imageButton', size: 48, prefix: 'iv_button', x: 40, y: 200,
-      svg: '<svg viewBox="0 0 24 24" width="18" height="18"><rect x="2.5" y="4.5" width="19" height="15" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.6 9.2l5 2.8-5 2.8z" fill="currentColor"/></svg>'
     },
     line: { label: '分割线', preview: '▬', kind: 'line', size: 2, length: 268, prefix: 'v_line', x: 26, y: 64 }
   };
@@ -94,7 +90,9 @@
     s.canvas.w = Math.max(80, Number(s.canvas.w) || 320);
     s.canvas.h = Math.max(80, Number(s.canvas.h) || 320);
     s.fonts = (s.fonts && typeof s.fonts === 'object') ? s.fonts : {};
-    s.widgets = Array.isArray(s.widgets) ? s.widgets : [];
+    s.widgets = Array.isArray(s.widgets) ? s.widgets.filter(function (w) {
+      return w && w.type !== 'imageButton';
+    }) : [];
     s.guides = (Array.isArray(s.guides) ? s.guides : []).filter(function (g) {
       return g && (g.axis === 'x' || g.axis === 'y') && isFinite(g.pos);
     }).map(function (g) {
@@ -110,7 +108,6 @@
       if (w.align === undefined) w.align = '';
       if (w.image === undefined) w.image = null;
       if (w.imageName === undefined) w.imageName = '';
-      if (w.targetPackage === undefined) w.targetPackage = '';
     });
     return s;
   }
@@ -361,7 +358,7 @@
     if (type === 'text') w.text = def.text;
     if (type === 'line') w.length = def.length;
     if (type === 'ornament') w.variant = 'astro';
-    if (type === 'image' || type === 'imageButton') { w.image = null; w.imageName = ''; }
+    if (type === 'image') { w.image = null; w.imageName = ''; }
 
     const m = LunchFace.measure(ctx, w, state, new Date());
     if (typeof x === 'number' && typeof y === 'number') {
@@ -1039,10 +1036,9 @@
         ], w.variant || 'astro') + '</div>';
     }
 
-    if (kind === 'image' || kind === 'imageButton') {
+    if (kind === 'image') {
       const drawable = w.id;
-      html += '<div class="insp-section"><div class="insp-label">' +
-        (kind === 'imageButton' ? '按钮图片' : '图片') + '</div>';
+      html += '<div class="insp-section"><div class="insp-label">图片</div>';
       if (w.image) {
         html += '<div class="font-file">' +
           '<span class="font-name">' + escapeAttr(drawable) + '.png</span>' +
@@ -1054,17 +1050,7 @@
         html += '<button type="button" class="btn btn-block" data-img="upload">上传图片（PNG / JPG）</button>' +
           '<p class="font-hint">建议用带透明通道的 PNG。<br>图片不会打进导出工程，需要自己放进 <code>res/drawable/</code>。</p>';
       }
-      if (kind === 'imageButton') {
-        html += '<p class="font-hint">导出成 <code>ImageButton</code>，点击行为在下面设置。</p>';
-      }
       html += '</div>';
-
-      if (kind === 'imageButton') {
-        html += '<div class="insp-section"><div class="insp-label">点击跳转</div>' +
-          '<input class="text-input" type="text" data-prop="targetPackage" placeholder="com.example.app" value="' + escapeAttr(w.targetPackage || '') + '" spellcheck="false">' +
-          '<p class="font-hint">填应用包名：点按钮打开该应用，没安装会 toast「未找到该应用」。<br>Android 11+ 要在 Manifest 里加 <code>&lt;queries&gt;</code>。留空则不生成跳转代码。</p>' +
-          '</div>';
-      }
 
       html += '<div class="insp-section">' +
         '<div class="field-head"><span>尺寸</span><span class="field-val" id="size-val">' + Math.round(w.size) + 'px</span></div>' +
@@ -1083,7 +1069,7 @@
         '</div>';
     }
 
-    if (kind !== 'image' && kind !== 'imageButton') {
+    if (kind !== 'image') {
       html += '<div class="insp-section"><div class="insp-label">颜色</div>' +
         '<div class="color-line">' +
           '<input type="color" data-prop="colorInput" value="' + (w.color || state.fg) + '"' + (w.color ? '' : ' disabled') + '>' +
@@ -1205,7 +1191,6 @@
         let value = el.type === 'checkbox' ? el.checked : el.value;
         if (el.type === 'range' || el.type === 'number') value = Number(value);
         if (prop === 'text') w.text = String(value);
-        else if (prop === 'targetPackage') w.targetPackage = String(value).trim();
         else if (prop === 'x' || prop === 'y') w[prop] = Math.round(value);
         else if (prop === 'size' || prop === 'length' || prop === 'tracking') w[prop] = value;
         else state[prop] = value;
@@ -1520,7 +1505,7 @@
     if (has('stepsIcon')) images.push('steps.png');
     if (has('ornament')) images.push('ornament.png');
     state.widgets.forEach(function (w) {
-      if (w.type === 'image' || w.type === 'imageButton') {
+      if (w.type === 'image') {
         images.push((w.imageName || (w.id + '.png')));
       }
     });
@@ -1533,7 +1518,7 @@
     }
     items.push('图片：<code>' + images.join(' / ') + '</code> 要自己放进 <code>res/drawable/</code>，文件名全小写');
     const missing = state.widgets.filter(function (w) {
-      return (w.type === 'image' || w.type === 'imageButton') && !w.image;
+      return w.type === 'image' && !w.image;
     });
     if (missing.length) {
       items.push('有 <code>' + missing.length + '</code> 个图片控件还没上传图片：<code>' +

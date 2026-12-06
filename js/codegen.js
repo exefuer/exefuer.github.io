@@ -6,7 +6,7 @@
   'use strict';
 
   const PKG = 'com.dudu.watchface.mine';
-  const BUILD = '22';
+  const BUILD = '23';
 
   function escXml(str) {
     return String(str == null ? '' : str)
@@ -75,6 +75,11 @@
   /* ---------- widget xml ---------- */
 
   function widgetLines(w, state) {
+    // 未知/已下线的控件类型直接跳过，避免退化成 TextView
+    const known = ['time', 'battery', 'steps', 'date', 'week', 'text',
+      'line', 'batteryIcon', 'stepsIcon', 'ornament', 'image'].indexOf(w.type) >= 0;
+    if (!known) return [];
+
     const colorValue = androidColor(w.color || state.fg);
     const x = Math.round(w.x);
     const y = Math.round(w.y);
@@ -112,23 +117,18 @@
       return L;
     }
 
-    if (w.type === 'image' || w.type === 'imageButton') {
+    if (w.type === 'image') {
       const src = '@drawable/' + (w.imageName ? w.imageName.replace(/\.png$/i, '') : w.id);
       if (!w.image) {
         L.push('<!-- 还没有上传图片：把 ' + (w.imageName || (w.id + '.png')) + ' 放进 res/drawable/ -->');
       }
-      L.push(w.type === 'imageButton' ? '<ImageButton' : '<ImageView');
+      L.push('<ImageView');
       L.push('    android:id="@+id/' + w.id + '"');
       L.push('    android:layout_width="' + Math.round(w.size) + 'dp"');
       L.push('    android:layout_height="' + Math.round(w.size) + 'dp"');
       L.push.apply(L, margins);
       L.push.apply(L, constraints);
-      if (w.type === 'imageButton') {
-        L.push('    android:background="@null"');
-        L.push('    android:scaleType="fitCenter"');
-      } else {
-        L.push('    android:scaleType="fitCenter"');
-      }
+      L.push('    android:scaleType="fitCenter"');
       L.push('    android:contentDescription="@null"');
       L.push('    android:src="' + src + '" />');
       return L;
@@ -211,7 +211,6 @@
       return ['batteryIcon', 'stepsIcon', 'ornament'].indexOf(w.type) >= 0;
     });
     const customImages = widgets.filter(function (w) { return w.type === 'image'; });
-    const imageButtons = widgets.filter(function (w) { return w.type === 'imageButton'; });
 
     const timeWidgets = texts.filter(function (w) { return w.type === 'time'; });
     const batteryWidgets = texts.filter(function (w) { return w.type === 'battery'; });
@@ -224,33 +223,13 @@
     texts.forEach(function (w) { fields.push('    private TextView ' + camel(w.id) + ';'); });
     images.forEach(function (w) { fields.push('    private ImageView ' + camel(w.id) + ';'); });
     customImages.forEach(function (w) { fields.push('    private ImageView ' + camel(w.id) + ';'); });
-    imageButtons.forEach(function (w) { fields.push('    private ImageButton ' + camel(w.id) + ';'); });
 
     const finds = [];
     texts.forEach(function (w) { finds.push('        ' + camel(w.id) + ' = findViewById(R.id.' + w.id + ');'); });
     images.forEach(function (w) { finds.push('        ' + camel(w.id) + ' = findViewById(R.id.' + w.id + ');'); });
     customImages.forEach(function (w) { finds.push('        ' + camel(w.id) + ' = findViewById(R.id.' + w.id + ');'); });
-    imageButtons.forEach(function (w) { finds.push('        ' + camel(w.id) + ' = findViewById(R.id.' + w.id + ');'); });
     batteryIcons.forEach(function (w) {
       finds.push('        ' + camel(w.id) + '.setImageResource(R.drawable.battery);');
-    });
-
-    const clicks = [];
-    const launching = [];
-    imageButtons.forEach(function (w) {
-      const pkg = String(w.targetPackage || '').replace(/[^A-Za-z0-9._]/g, '');
-      clicks.push('        ' + camel(w.id) + '.setOnClickListener(new View.OnClickListener() {');
-      clicks.push('            @Override');
-      clicks.push('            public void onClick(View v) {');
-      if (pkg) {
-        clicks.push('                launchApp("' + pkg + '");');
-        launching.push(w);
-      } else {
-        clicks.push('                // TODO: 在右侧面板填「点击跳转」的包名，或者自己写跳转');
-        clicks.push('                // startActivity(new Intent(getContext(), MainActivity.class));');
-      }
-      clicks.push('            }');
-      clicks.push('        });');
     });
 
     const timeSets = [];
@@ -311,20 +290,15 @@
 
     const needBatteryManager = batteryWidgets.length > 0 || batteryIcons.length > 0;
     const needImageView = images.length > 0 || customImages.length > 0;
-    const needImageButton = imageButtons.length > 0;
     const fonts = fontList(state);
     const needTypeface = fonts.length > 0;
 
     const imports = [
       'import android.content.Context;',
-      launching.length ? 'import android.content.Intent;' : null,
       needTypeface ? 'import android.graphics.Typeface;' : null,
       needBatteryManager ? 'import android.os.BatteryManager;' : null,
       'import android.view.LayoutInflater;',
-      needImageButton ? 'import android.view.View;' : null,
       needImageView ? 'import android.widget.ImageView;' : null,
-      needImageButton ? 'import android.widget.ImageButton;' : null,
-      launching.length ? 'import android.widget.Toast;' : null,
       'import android.widget.TextView;',
       '',
       'import com.dudu.wearlauncher.model.WatchFace;',
@@ -365,28 +339,12 @@
     body.push('    public void initView() {');
     body.push('        LayoutInflater.from(getContext()).inflate(R.layout.layout_watchface, this);');
     if (finds.length) body.push(finds.join('\n'));
-    if (clicks.length) body.push(clicks.join('\n'));
     fonts.forEach(function (font) {
       font.widgets.forEach(function (w) {
         body.push('        applyFont(' + camel(w.id) + ', "fonts/' + font.name + '");');
       });
     });
     body.push('    }');
-
-    if (launching.length) {
-      body.push('');
-      body.push('    /** 按包名打开应用；没装时提示。Android 11+ 需要在 Manifest 的 <queries> 里声明包名 */');
-      body.push('    private void launchApp(String pkg) {');
-      body.push('        try {');
-      body.push('            Intent intent = getContext().getPackageManager().getLaunchIntentForPackage(pkg);');
-      body.push('            if (intent == null) throw new IllegalStateException("app not installed");');
-      body.push('            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);');
-      body.push('            getContext().startActivity(intent);');
-      body.push('        } catch (Exception e) {');
-      body.push('            Toast.makeText(getContext(), "未找到该应用", Toast.LENGTH_SHORT).show();');
-      body.push('        }');
-      body.push('    }');
-    }
 
     if (timeWidgets.length || dateWidgets.length || weekWidgets.length) {
       body.push('');
@@ -509,8 +467,8 @@
     if (stepsIcon) imgs.push(['steps.png', '步数图标', stepsIcon.size]);
     if (ornament) imgs.push(['ornament.png', '装饰图', ornament.size]);
     (state.widgets || []).forEach(function (w) {
-      if (w.type === 'image' || w.type === 'imageButton') {
-        imgs.push([w.imageName || (w.id + '.png'), w.type === 'imageButton' ? '按钮图片' : '图片', w.size]);
+      if (w.type === 'image') {
+        imgs.push([w.imageName || (w.id + '.png'), '图片', w.size]);
       }
     });
     imgs.push(['preview.png', '表盘预览图', Math.max(state.canvas.w, state.canvas.h)]);
@@ -533,8 +491,7 @@
     add('    想换名字就去 layout_watchface.xml 里改 @drawable/xxx。');
     add('  · 代码里用 R.drawable.battery 引用。');
     add('  · preview.png 可以直接用本页「下载 PNG」导出的图，改个名就行。');
-    add('  · 自定义图片按控件 id 命名（如 iv_image_1.png），布局里对应 @drawable/iv_image_1；');
-    add('    ImageButton 的点击回调在 WatchFaceImpl.java 里留了 TODO，换成你要跳转的页面即可。');
+    add('  · 自定义图片按控件 id 命名（如 iv_image_1.png），布局里对应 @drawable/iv_image_1。');
     if (bg.type === 'image') {
       add('  · face_bg.png 只在「图片背景」时使用；导出面板里的「下载裁切图」会直接生成按画布裁切好的版本。');
     }
@@ -574,26 +531,10 @@
     if (has('stepsIcon')) res.push('   res/drawable/steps.png       步数图标');
     if (has('ornament')) res.push('   res/drawable/ornament.png    装饰图');
     widgets.forEach(function (w) {
-      if (w.type === 'image' || w.type === 'imageButton') {
-        res.push('   res/drawable/' + (w.imageName || (w.id + '.png')) + '     ' + (w.type === 'imageButton' ? '按钮图片' : '图片'));
+      if (w.type === 'image') {
+        res.push('   res/drawable/' + (w.imageName || (w.id + '.png')) + '     图片');
       }
     });
-
-    const launchPkgs = [];
-    widgets.forEach(function (w) {
-      if (w.type === 'imageButton' && w.targetPackage) {
-        const p = String(w.targetPackage).replace(/[^A-Za-z0-9._]/g, '');
-        if (p && launchPkgs.indexOf(p) < 0) launchPkgs.push(p);
-      }
-    });
-    const queriesBlock = launchPkgs.length ? [
-      '',
-      '   Android 11+ 还要声明要查询的应用，否则 getLaunchIntentForPackage 会返回 null：',
-      '',
-      '   <queries>'
-    ].concat(launchPkgs.map(function (p) {
-      return '       <package android:name="' + p + '" />';
-    })).concat(['   </queries>']).join('\n') : null;
 
     return [
       'Lunch 表盘接入步骤',
@@ -624,7 +565,6 @@
       '           <category android:name="android.intent.category.DEFAULT" />',
       '       </intent-filter>',
       '   </activity>',
-      queriesBlock,
       '',
       '4. 放入本页生成的文件：',
       '',

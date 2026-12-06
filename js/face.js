@@ -163,7 +163,7 @@
   function measure(ctx, w, state, date) {
     if (w.type === 'line') return { w: Math.max(1, w.length), h: Math.max(1, w.size) };
     if (w.type === 'batteryIcon' || w.type === 'stepsIcon' || w.type === 'ornament' ||
-        w.type === 'image' || w.type === 'imageButton') {
+        w.type === 'image') {
       return { w: w.size, h: w.size };
     }
     const text = textOf(w, state, date);
@@ -455,7 +455,7 @@
       return;
     }
 
-    if (w.type === 'image' || w.type === 'imageButton') {
+    if (w.type === 'image') {
       drawImageBox(ctx, w, p);
       return;
     }
