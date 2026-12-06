@@ -199,10 +199,48 @@
     }
   }
 
+  /* ---------- 指针 ---------- */
+
+  // 指针角度（0° = 12 点方向，顺时针）
+  function handAngle(w, date) {
+    const h = date.getHours() % 12;
+    const m = date.getMinutes();
+    const s = date.getSeconds();
+    if (w.variant === 'hour') return (h + m / 60 + s / 3600) * 30;
+    if (w.variant === 'minute') return (m + s / 60) * 6;
+    return s * 6;
+  }
+
+  const HAND_BOX = 28; // 编辑器里指针的选中框大小
+
+  function drawHand(ctx, w, p, date, color) {
+    const cx = p.x + p.w / 2;
+    const cy = p.y + p.h / 2;
+    const len = Math.max(8, Number(w.length) || 80);
+    const thick = Math.max(1, Number(w.thick) || 4);
+    const rad = (handAngle(w, date) - 90) * Math.PI / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = thick;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx - cos * len * 0.16, cy - sin * len * 0.16);
+    ctx.lineTo(cx + cos * len, cy + sin * len);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy, Math.max(2, thick * 0.6), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
   /* ---------- measurement ---------- */
 
   function measure(ctx, w, state, date) {
     if (w.type === 'line') return { w: Math.max(1, w.length), h: Math.max(1, w.size) };
+    if (w.type === 'hand') return { w: HAND_BOX, h: HAND_BOX };
     if (w.type === 'batteryIcon' || w.type === 'stepsIcon' || w.type === 'ornament' ||
         w.type === 'image') {
       return { w: w.size, h: w.size };
@@ -506,6 +544,11 @@
       return;
     }
 
+    if (w.type === 'hand') {
+      drawHand(ctx, w, p, date, color);
+      return;
+    }
+
     const text = textOf(w, state, date);
     if (!text) return;
     drawText(ctx, text, p.x, p.y, w, state, color);
@@ -530,6 +573,7 @@
     widgetXY: widgetXY,
     textOf: textOf,
     timeString: timeString,
+    handAngle: handAngle,
     drawBackground: drawBackground,
     fontString: fontString,
     registerFont: registerFont,

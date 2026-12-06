@@ -6,7 +6,7 @@
   'use strict';
 
   const PKG = 'com.dudu.watchface.mine';
-  const BUILD = '30';
+  const BUILD = '31';
 
   // 用户在网页里填的应用包名；不合法就退回默认值
   function pkgOf(state) {
@@ -84,7 +84,7 @@
   function widgetLines(w, state) {
     // 未知/已下线的控件类型直接跳过，避免退化成 TextView
     const known = ['time', 'battery', 'steps', 'date', 'week', 'text',
-      'line', 'batteryIcon', 'stepsIcon', 'ornament', 'image', 'arc'].indexOf(w.type) >= 0;
+      'line', 'batteryIcon', 'stepsIcon', 'ornament', 'image', 'arc', 'hand'].indexOf(w.type) >= 0;
     if (!known) return [];
 
     const colorValue = androidColor(w.color || state.fg);
@@ -119,6 +119,24 @@
       L.push.apply(L, margins);
       L.push.apply(L, constraints);
       L.push('    android:background="' + colorValue + '" />');
+      return L;
+    }
+
+    if (w.type === 'hand') {
+      const len = Math.max(8, Math.round(Number(w.length) || 80));
+      const box = len * 2;
+      const pivotX = x + 14;   // 编辑器里指针的选中框是 28×28，中心即轴心
+      const pivotY = y + 14;
+      const hm = [];
+      if (!alignH) hm.push('    android:layout_marginStart="' + Math.max(0, pivotX - len) + 'dp"');
+      if (!alignV) hm.push('    android:layout_marginTop="' + Math.max(0, pivotY - len) + 'dp"');
+      L.push('<' + pkgOf(state) + '.HandView');
+      L.push('    android:id="@+id/' + w.id + '"');
+      L.push('    android:layout_width="' + box + 'dp"');
+      L.push('    android:layout_height="' + box + 'dp"');
+      L.push.apply(L, hm);
+      L.push.apply(L, constraints);
+      L.push('    android:contentDescription="@null" />');
       return L;
     }
 
@@ -236,6 +254,8 @@
     const customImages = widgets.filter(function (w) { return w.type === 'image'; });
     const arcs = widgets.filter(function (w) { return w.type === 'arc'; });
     const arcTime = arcs.filter(function (w) { return w.isTime; });
+    const hands = widgets.filter(function (w) { return w.type === 'hand'; });
+    const secondHands = hands.filter(function (w) { return w.variant === 'second'; });
 
     const timeWidgets = texts.filter(function (w) { return w.type === 'time'; });
     const batteryWidgets = texts.filter(function (w) { return w.type === 'battery'; });
@@ -249,6 +269,7 @@
     images.forEach(function (w) { fields.push('    private ImageView ' + camel(w.id) + ';'); });
     customImages.forEach(function (w) { fields.push('    private ImageView ' + camel(w.id) + ';'); });
     arcs.forEach(function (w) { fields.push('    private ArcTextView ' + camel(w.id) + ';'); });
+    hands.forEach(function (w) { fields.push('    private HandView ' + camel(w.id) + ';'); });
 
     const finds = [];
     texts.forEach(function (w) { finds.push('        ' + camel(w.id) + ' = findViewById(R.id.' + w.id + ');'); });
@@ -257,6 +278,10 @@
     arcs.forEach(function (w) {
       finds.push('        ' + camel(w.id) + ' = findViewById(R.id.' + w.id + ');');
       finds.push('        ' + camel(w.id) + '.setArc(' + Math.round(w.radius || 120) + 'f, ' + (w.dir !== 'down') + ');');
+    });
+    hands.forEach(function (w) {
+      finds.push('        ' + camel(w.id) + ' = findViewById(R.id.' + w.id + ');');
+      finds.push('        ' + camel(w.id) + '.setHand(' + Math.round(w.length) + 'f, ' + Math.round(w.thick) + 'f, "' + color(w.color || state.fg) + '");');
     });
     batteryIcons.forEach(function (w) {
       finds.push('        ' + camel(w.id) + '.setImageResource(R.drawable.battery);');
@@ -290,6 +315,21 @@
     if (weekWidgets.length) {
       timeSets.push('        String weekText = WEEK[cal.get(Calendar.DAY_OF_WEEK) - 1];');
       weekWidgets.forEach(function (w) { timeSets.push('        ' + camel(w.id) + '.setText(weekText);'); });
+    }
+
+    if (hands.length) {
+      timeSets.push('        int hour12 = cal.get(Calendar.HOUR_OF_DAY) % 12;');
+      timeSets.push('        int minuteVal = cal.get(Calendar.MINUTE);');
+      timeSets.push('        int secondVal = cal.get(Calendar.SECOND);');
+      hands.forEach(function (w) {
+        if (w.variant === 'hour') {
+          timeSets.push('        ' + camel(w.id) + '.setRotation(hour12 * 30f + minuteVal * 0.5f);');
+        } else if (w.variant === 'second') {
+          timeSets.push('        ' + camel(w.id) + '.setRotation(secondVal * 6f);');
+        } else {
+          timeSets.push('        ' + camel(w.id) + '.setRotation(minuteVal * 6f + secondVal * 0.1f);');
+        }
+      });
     }
 
     const hourDecl = state.hour24
@@ -333,6 +373,7 @@
       'import android.content.Context;',
       needTypeface ? 'import android.graphics.Typeface;' : null,
       needBatteryManager ? 'import android.os.BatteryManager;' : null,
+      secondHands.length ? 'import android.os.Handler;' : null,
       'import android.view.LayoutInflater;',
       needImageView ? 'import android.widget.ImageView;' : null,
       'import android.widget.TextView;',
@@ -366,6 +407,19 @@
       body.push('');
     }
 
+    if (secondHands.length) {
+      body.push('    /** 秒针需要每秒刷新一次（updateTime 默认每分钟才调一次） */');
+      body.push('    private final Handler handHandler = new Handler();');
+      body.push('    private final Runnable handTick = new Runnable() {');
+      body.push('        @Override');
+      body.push('        public void run() {');
+      body.push('            updateTime();');
+      body.push('            handHandler.postDelayed(this, 1000);');
+      body.push('        }');
+      body.push('    };');
+      body.push('');
+    }
+
     body.push('    public WatchFaceImpl(Context context) {');
     body.push('        super(context);');
     body.push('    }');
@@ -379,9 +433,10 @@
         body.push('        applyFont(' + camel(w.id) + ', "fonts/' + font.name + '");');
       });
     });
+    if (secondHands.length) body.push('        handHandler.post(handTick);');
     body.push('    }');
 
-    if (timeWidgets.length || arcTime.length || dateWidgets.length || weekWidgets.length) {
+    if (timeWidgets.length || arcTime.length || dateWidgets.length || weekWidgets.length || hands.length) {
       body.push('');
       body.push('    @Override');
       body.push('    public void updateTime() {');
@@ -393,6 +448,15 @@
 
     if (batteryMethod) body.push(batteryMethod);
     if (stepMethod) body.push(stepMethod);
+
+    if (secondHands.length) {
+      body.push('');
+      body.push('    @Override');
+      body.push('    protected void onDetachedFromWindow() {');
+      body.push('        handHandler.removeCallbacks(handTick);');
+      body.push('        super.onDetachedFromWindow();');
+      body.push('    }');
+    }
 
     if (needTypeface) {
       body.push('');
@@ -613,6 +677,7 @@
       bg.type === 'gradient' ? '   res/drawable/face_bg.xml' : null,
       '   java/' + pkgOf(state).replace(/\./g, '/') + '/WatchFaceImpl.java',
       widgets.some(function (w) { return w.type === 'arc'; }) ? '   java/' + pkgOf(state).replace(/\./g, '/') + '/ArcTextView.java（弧形文字用）' : null,
+      widgets.some(function (w) { return w.type === 'hand'; }) ? '   java/' + pkgOf(state).replace(/\./g, '/') + '/HandView.java（指针用）' : null,
       widgets.some(function (w) { return w.type === 'arc'; }) ? '' : null,
       widgets.some(function (w) { return w.type === 'arc'; }) ? '   弧形文字说明：Android Studio 的布局预览会把 ArcTextView 显示成普通文字，' : null,
       widgets.some(function (w) { return w.type === 'arc'; }) ? '   真机上才是弧形。如果预览里是空白占位，先 Build → Make Project 再刷新预览。' : null,
@@ -740,6 +805,72 @@
     ].join('\n');
   }
 
+  /* ---------- hand view ---------- */
+
+  function handView(state) {
+    return [
+      'package ' + pkgOf(state) + ';',
+      '',
+      'import android.content.Context;',
+      'import android.graphics.Canvas;',
+      'import android.graphics.Color;',
+      'import android.graphics.Paint;',
+      'import android.util.AttributeSet;',
+      'import android.view.View;',
+      '',
+      '/**',
+      ' * 指针：画一根从中心指向 12 点的指针。',
+      ' * setHand(长度dp, 粗细dp, 颜色) 之后，用 View.setRotation(角度) 让它转起来。',
+      ' * View 的边长是 2×长度，所以旋转时指针始终在 View 范围内。',
+      ' */',
+      'public class HandView extends View {',
+      '',
+      '    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);',
+      '    private float lengthDp = 80f;',
+      '    private float thicknessDp = 4f;',
+      '    private int handColor = Color.WHITE;',
+      '',
+      '    public HandView(Context context) {',
+      '        super(context);',
+      '    }',
+      '',
+      '    public HandView(Context context, AttributeSet attrs) {',
+      '        super(context, attrs);',
+      '    }',
+      '',
+      '    public void setHand(float lengthDp, float thicknessDp, String colorHex) {',
+      '        this.lengthDp = lengthDp;',
+      '        this.thicknessDp = thicknessDp;',
+      '        try {',
+      '            this.handColor = Color.parseColor(colorHex);',
+      '        } catch (Exception ignored) {',
+      '            // 颜色写错时保持白色',
+      '        }',
+      '        invalidate();',
+      '    }',
+      '',
+      '    @Override',
+      '    protected void onDraw(Canvas canvas) {',
+      '        float density = getResources().getDisplayMetrics().density;',
+      '        float len = lengthDp * density;',
+      '        float thick = Math.max(1f, thicknessDp * density);',
+      '        float cx = getWidth() / 2f;',
+      '        float cy = getHeight() / 2f;',
+      '',
+      '        paint.setColor(handColor);',
+      '        paint.setStrokeWidth(thick);',
+      '        paint.setStrokeCap(Paint.Cap.ROUND);',
+      '        paint.setStyle(Paint.Style.STROKE);',
+      '        // 多出 16% 作为指针尾部',
+      '        canvas.drawLine(cx, cy + len * 0.16f, cx, cy - len, paint);',
+      '        paint.setStyle(Paint.Style.FILL);',
+      '        canvas.drawCircle(cx, cy, thick * 0.6f, paint);',
+      '    }',
+      '}',
+      ''
+    ].join('\n');
+  }
+
   /* ---------- files ---------- */
 
   function files(state) {
@@ -769,6 +900,13 @@
       list.push({
         key: 'arcview', label: 'ArcTextView.java', file: 'ArcTextView.java', lang: 'java',
         path: 'java/' + pkgOf(state).replace(/\./g, '/') + '/ArcTextView.java', content: arcView(state)
+      });
+    }
+
+    if ((state.widgets || []).some(function (w) { return w.type === 'hand'; })) {
+      list.push({
+        key: 'handview', label: 'HandView.java', file: 'HandView.java', lang: 'java',
+        path: 'java/' + pkgOf(state).replace(/\./g, '/') + '/HandView.java', content: handView(state)
       });
     }
 

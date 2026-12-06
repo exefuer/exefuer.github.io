@@ -6,7 +6,7 @@
   'use strict';
 
   const STORAGE_KEY = 'lunch-face-studio-v2';
-  const BUILD = '30';
+  const BUILD = '31';
 
   const WIDGETS = {
     time: { label: '时间', preview: '12:00', kind: 'text', size: 86, prefix: 'tv_time', x: 45, y: 116 },
@@ -31,6 +31,18 @@
     image: {
       label: '图片', preview: '▣', kind: 'image', size: 48, prefix: 'iv_image', x: 40, y: 200,
       svg: '<svg viewBox="0 0 24 24" width="18" height="18"><rect x="2.5" y="4.5" width="19" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="8.4" cy="9.8" r="1.8" fill="currentColor"/><path d="M4.5 17.2l5-5 3.4 3 2.6-2.2 4 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    },
+    handHour: {
+      label: '时针', preview: '↟', kind: 'hand', variant: 'hour', size: 28, length: 62, thick: 8, prefix: 'v_hour', x: 146, y: 146,
+      svg: '<svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 12V6.8" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/></svg>'
+    },
+    handMinute: {
+      label: '分针', preview: '↑', kind: 'hand', variant: 'minute', size: 28, length: 92, thick: 5, prefix: 'v_minute', x: 146, y: 146,
+      svg: '<svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 12V3.6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/></svg>'
+    },
+    handSecond: {
+      label: '秒针', preview: '↥', kind: 'hand', variant: 'second', size: 28, length: 104, thick: 2, prefix: 'v_second', x: 146, y: 146,
+      svg: '<svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 14.4V3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg>'
     },
     line: { label: '分割线', preview: '▬', kind: 'line', size: 2, length: 268, prefix: 'v_line', x: 26, y: 64 }
   };
@@ -132,6 +144,11 @@
       if (w.isTime === undefined) w.isTime = false;
       if (w.radius === undefined) w.radius = 120;
       if (w.dir === undefined) w.dir = 'up';
+      if (w.type === 'hand') {
+        if (w.variant !== 'hour' && w.variant !== 'minute' && w.variant !== 'second') w.variant = 'minute';
+        if (w.length === undefined) w.length = w.variant === 'hour' ? 62 : (w.variant === 'second' ? 104 : 92);
+        if (w.thick === undefined) w.thick = w.variant === 'hour' ? 8 : (w.variant === 'second' ? 2 : 5);
+      }
     });
     return s;
   }
@@ -368,9 +385,10 @@
     const def = WIDGETS[type];
     if (!def) return;
     const d = dims();
+    const isHand = def.kind === 'hand';
     const w = {
       id: nextId(def.prefix),
-      type: type,
+      type: isHand ? 'hand' : type,
       x: 0,
       y: 0,
       size: def.size,
@@ -384,6 +402,7 @@
     if (type === 'line') w.length = def.length;
     if (type === 'ornament') w.variant = 'astro';
     if (type === 'image') { w.image = null; w.imageName = ''; }
+    if (isHand) { w.variant = def.variant; w.length = def.length; w.thick = def.thick; }
 
     const m = LunchFace.measure(ctx, w, state, new Date());
     if (typeof x === 'number' && typeof y === 'number') {
@@ -412,11 +431,24 @@
     commit();
   }
 
+  // 统一的控件元信息（指针三个变体共用 type='hand'）
+  function metaOf(w) {
+    if (w.type === 'hand') {
+      const names = { hour: '时针', minute: '分针', second: '秒针' };
+      return {
+        label: names[w.variant] || '指针',
+        kind: 'hand',
+        prefix: 'v_' + (w.variant || 'minute')
+      };
+    }
+    return WIDGETS[w.type] || { label: w.type };
+  }
+
   function duplicateSelected() {
     const w = selected();
     if (!w) return;
     const copy = clone(w);
-    copy.id = nextId((WIDGETS[w.type] || {}).prefix || 'w');
+    copy.id = nextId(metaOf(w).prefix || 'w');
     copy.align = '';
     copy.x += 8;
     copy.y += 8;
@@ -451,6 +483,17 @@
       const w = state.widgets[i];
       const m = LunchFace.measure(ctx, w, state, now);
       const p = LunchFace.widgetXY(ctx, w, state, now);
+      if (w.type === 'hand') {
+        const cx = p.x + p.w / 2;
+        const cy = p.y + p.h / 2;
+        const len = Math.max(8, Number(w.length) || 80);
+        const rad = (LunchFace.handAngle(w, now) - 90) * Math.PI / 180;
+        const tx = cx + Math.cos(rad) * len;
+        const ty = cy + Math.sin(rad) * len;
+        if (distToSegment(pt.x, pt.y, cx, cy, tx, ty) <= Math.max(6, (Number(w.thick) || 4) / 2 + 4)) return w;
+        if (Math.hypot(pt.x - cx, pt.y - cy) <= 12) return w;
+        continue;
+      }
       if (pt.x >= p.x - 2 && pt.x <= p.x + m.w + 2 && pt.y >= p.y - 2 && pt.y <= p.y + m.h + 2) {
         return w;
       }
@@ -976,7 +1019,7 @@
   }
 
   function renderWidgetInspector(w) {
-    const def = WIDGETS[w.type] || { label: w.type };
+    const def = metaOf(w);
     const kind = def.kind;
     const p = boxOf(w);
 
@@ -1075,6 +1118,16 @@
               '<span class="switch-track"><span class="switch-knob"></span></span></label>' +
           '</div></div>';
       }
+    }
+
+    if (kind === 'hand') {
+      html += '<div class="insp-section"><div class="insp-label">指针</div>' +
+        '<div class="field"><div class="field-head"><span>长度</span><span class="field-val" id="len-val">' + Math.round(w.length) + 'px</span></div>' +
+        '<input type="range" data-prop="length" min="10" max="260" step="1" value="' + Math.round(w.length) + '"></div>' +
+        '<div class="field"><div class="field-head"><span>粗细</span><span class="field-val" id="thick-val">' + Math.round(w.thick) + 'px</span></div>' +
+        '<input type="range" data-prop="thick" min="1" max="24" step="1" value="' + Math.round(w.thick) + '"></div>' +
+        '<p class="font-hint">指针绕自己的中心旋转；把控件拖到表盘中心即可。</p>' +
+        '</div>';
     }
 
     if (kind === 'icon' || kind === 'ornament') {
@@ -1270,7 +1323,7 @@
         }
         if (prop === 'text') w.text = String(value);
         else if (prop === 'x' || prop === 'y') w[prop] = Math.round(value);
-        else if (prop === 'size' || prop === 'length' || prop === 'tracking' || prop === 'radius') w[prop] = value;
+        else if (prop === 'size' || prop === 'length' || prop === 'tracking' || prop === 'radius' || prop === 'thick') w[prop] = value;
         else state[prop] = value;
 
         if (prop === 'size') {
@@ -1288,6 +1341,10 @@
         if (prop === 'radius') {
           const el2 = document.getElementById('radius-val');
           if (el2) el2.textContent = Math.round(w.radius) + 'px';
+        }
+        if (prop === 'thick') {
+          const el2 = document.getElementById('thick-val');
+          if (el2) el2.textContent = Math.round(w.thick) + 'px';
         }
         scheduleCommit();
       });
