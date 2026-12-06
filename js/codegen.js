@@ -6,7 +6,7 @@
   'use strict';
 
   const PKG = 'com.dudu.watchface.mine';
-  const BUILD = '17';
+  const BUILD = '18';
 
   function escXml(str) {
     return String(str == null ? '' : str)
@@ -83,21 +83,31 @@
     const align = w.align || '';
     const alignH = align.indexOf('h') >= 0;
     const alignV = align.indexOf('v') >= 0;
-    const gravity = alignH && alignV ? 'center'
-      : alignH ? 'center_horizontal'
-        : alignV ? 'center_vertical'
-          : 'top|start';
+
+    // ConstraintLayout：未居中的轴用 parent 约束 + margin 定位，居中的轴两端约束 + bias 0.5
     const margins = [];
-    if (!alignH) margins.push('    android:layout_marginLeft="' + x + 'dp"');
+    if (!alignH) margins.push('    android:layout_marginStart="' + x + 'dp"');
     if (!alignV) margins.push('    android:layout_marginTop="' + y + 'dp"');
+
+    const constraints = [];
+    constraints.push('    app:layout_constraintStart_toStartOf="parent"');
+    if (alignH) {
+      constraints.push('    app:layout_constraintEnd_toEndOf="parent"');
+      constraints.push('    app:layout_constraintHorizontal_bias="0.5"');
+    }
+    constraints.push('    app:layout_constraintTop_toTopOf="parent"');
+    if (alignV) {
+      constraints.push('    app:layout_constraintBottom_toBottomOf="parent"');
+      constraints.push('    app:layout_constraintVertical_bias="0.5"');
+    }
 
     if (w.type === 'line') {
       L.push('<View');
       L.push('    android:id="@+id/' + w.id + '"');
       L.push('    android:layout_width="' + Math.max(1, Math.round(w.length)) + 'dp"');
       L.push('    android:layout_height="' + Math.max(1, Math.round(w.size)) + 'dp"');
-      L.push('    android:layout_gravity="' + gravity + '"');
       L.push.apply(L, margins);
+      L.push.apply(L, constraints);
       L.push('    android:background="' + colorValue + '" />');
       return L;
     }
@@ -108,8 +118,8 @@
       L.push('    android:id="@+id/' + w.id + '"');
       L.push('    android:layout_width="' + Math.round(w.size) + 'dp"');
       L.push('    android:layout_height="' + Math.round(w.size) + 'dp"');
-      L.push('    android:layout_gravity="' + gravity + '"');
       L.push.apply(L, margins);
+      L.push.apply(L, constraints);
       L.push('    android:contentDescription="@null"');
       L.push('    android:src="@drawable/' + src + '" />');
       return L;
@@ -122,8 +132,8 @@
     L.push('    android:id="@+id/' + w.id + '"');
     L.push('    android:layout_width="wrap_content"');
     L.push('    android:layout_height="wrap_content"');
-    L.push('    android:layout_gravity="' + gravity + '"');
     L.push.apply(L, margins);
+    L.push.apply(L, constraints);
     L.push('    android:includeFontPadding="false"');
     if (spacing > 0) L.push('    android:letterSpacing="' + spacing.toFixed(3) + '"');
     L.push('    android:text="' + escXml(sampleText(w, state)) + '"');
@@ -144,9 +154,12 @@
     const lines = [
       '<?xml version="1.0" encoding="utf-8"?>',
       '<!-- 由 Lunch 表盘工坊生成 · layout_watchface.xml · build ' + BUILD + ' -->',
-      '<!-- 坐标即 dp：' + (state.canvas ? state.canvas.w + ' × ' + state.canvas.h : '320 × 320') + ' 画布；居中控件用 layout_gravity，其余用 margin -->',
+      '<!-- 需要依赖：implementation("androidx.constraintlayout:constraintlayout:2.1.4") -->',
+      '<!-- ConstraintLayout：' + (state.canvas ? state.canvas.w + ' × ' + state.canvas.h : '320 × 320') + ' 画布；未居中的轴用 constraint + margin，居中的轴用两端约束 + bias -->',
       bg.type === 'image' ? '<!-- 背景图：把图片保存为 res/drawable/face_bg.png -->' : null,
-      '<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"',
+      '<androidx.constraintlayout.widget.ConstraintLayout',
+      '    xmlns:android="http://schemas.android.com/apk/res/android"',
+      '    xmlns:app="http://schemas.android.com/apk/res-auto"',
       '    android:layout_width="match_parent"',
       '    android:layout_height="match_parent"',
       '    android:background="' + bgAttr + '">',
@@ -160,7 +173,7 @@
       lines.push('');
     });
 
-    lines.push('</FrameLayout>');
+    lines.push('</androidx.constraintlayout.widget.ConstraintLayout>');
     lines.push('');
     return lines.join('\n');
   }
@@ -539,10 +552,13 @@
       '',
       '布局说明',
       '--------',
-      '· 画布 ' + (state.canvas ? state.canvas.w + ' × ' + state.canvas.h : '320 × 320') + ' dp，导出的 layout_marginLeft/Top 就是画布里的 X/Y。',
-      '· 居中的控件用 layout_gravity="center / center_horizontal / center_vertical" 定位，',
-      '  不带 margin，所以在不同分辨率的表盘上依然左右对称。',
-      '· 没有居中的控件按绝对坐标（margin）摆放，拖动改的就是这两个值。',
+      '· 根布局是 androidx.constraintlayout.widget.ConstraintLayout。',
+      '· 画布 ' + (state.canvas ? state.canvas.w + ' × ' + state.canvas.h : '320 × 320') + ' dp，未居中的轴用 constraintStart/Top + marginStart/Top 定位，对应画布 X/Y。',
+      '· 居中的轴用「两端约束 + bias 0.5」：',
+      '  app:layout_constraintStart_toStartOf="parent" + End_toEndOf="parent" + Horizontal_bias="0.5"，',
+      '  垂直同理，所以换分辨率依然左右对称。',
+      '· 需要保证工程里引入了 ConstraintLayout 依赖：',
+      '  implementation("androidx.constraintlayout:constraintlayout:2.1.4")',
       '· 上传的字体只用于网页预览，不会打进导出工程。',
       '  字体文件要自己放进 assets/fonts/，生成代码里的 applyFont 会在初始化时设置它。',
       '· 当前共 ' + widgets.length + ' 个控件。',
