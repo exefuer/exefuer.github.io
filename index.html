@@ -7,7 +7,7 @@
 <meta name="description" content="在浏览器里像 Figma 一样拖拽设计 Lunch 表盘，导出 PNG 与 Android 工程文件。">
 <meta name="theme-color" content="#FEF7FF">
 <link rel="icon" type="image/png" href="assets/ic_launcher.png">
-<link rel="stylesheet" href="css/style.css?v=34">
+<link rel="stylesheet" href="css/style.css?v=35">
 </head>
 <body>
 <div class="app">
@@ -25,6 +25,7 @@
       <span class="build-chip" id="build-tag">build</span>
       <a class="btn btn-ghost" href="https://github.com/dudu-cyan/Lunch" target="_blank" rel="noreferrer">源码仓库</a>
       <button class="btn btn-ghost" id="btn-help" type="button" title="使用说明">怎么用</button>
+      <button class="btn btn-ghost" id="btn-apk" type="button">打包 APK</button>
       <button class="btn btn-primary" id="btn-export" type="button">导出工程</button>
     </div>
   </header>
@@ -191,6 +192,40 @@
   </div>
 </div>
 
+<div class="apk-modal" id="apk-modal" hidden>
+  <div class="apk-backdrop" data-apk-close></div>
+  <div class="apk-card" role="dialog" aria-modal="true" aria-labelledby="apk-title">
+    <div class="apk-head">
+      <div>
+        <h3 id="apk-title">打包 APK</h3>
+        <p>生成一个带签名配置、可在本机直接编译的完整工程</p>
+      </div>
+      <button class="icon-btn" type="button" data-apk-close aria-label="关闭">✕</button>
+    </div>
+    <div class="apk-body">
+      <div class="apk-note">
+        <b>本项目开源、纯本地运行</b>
+        <span>页面不会上传任何文件；keystore 和密码只在本机浏览器内存里处理，关掉页面就没了。</span>
+        <span>密码写入工程时会先做 <b>Base32</b> 编码、再 <b>Base64</b> 编码；构建时由 Gradle 在本地解码。注意：这只是混淆，不是加密。</span>
+        <span class="apk-warn">静态网页不能直接调用 aapt2 / d8 / apksigner，所以这里生成完整工程（含签名配置），在 Android Studio 或本地 Gradle 一键出 APK。</span>
+      </div>
+      <div class="apk-grid">
+        <label class="apk-field apk-wide"><span>Keystore（.jks / .keystore）</span><input type="file" id="apk-keystore" accept=".jks,.keystore,.bks"></label>
+        <label class="apk-field"><span>别名 alias</span><input class="text-input" id="apk-alias" placeholder="release" spellcheck="false"></label>
+        <label class="apk-field"><span>密钥库密码</span><input class="text-input" type="password" id="apk-store-pass" autocomplete="off"></label>
+        <label class="apk-field"><span>密钥密码</span><input class="text-input" type="password" id="apk-key-pass" autocomplete="off"></label>
+        <label class="apk-field"><span>版本名</span><input class="text-input" id="apk-version-name" value="1.0"></label>
+        <label class="apk-field"><span>版本号</span><input class="text-input" type="number" id="apk-version-code" value="1" min="1"></label>
+      </div>
+      <p class="apk-status" id="apk-status"></p>
+    </div>
+    <div class="apk-foot">
+      <button class="btn btn-ghost" type="button" data-apk-close>取消</button>
+      <button class="btn btn-primary" id="apk-build" type="button">生成工程包（.zip）</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal" id="modal" hidden>
   <div class="modal-backdrop" data-close></div>
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
@@ -242,8 +277,9 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/face.js?v=34"></script>
-<script src="js/codegen.js?v=34"></script>
-<script src="js/app.js?v=34"></script>
+<script src="js/face.js?v=35"></script>
+<script src="js/codegen.js?v=35"></script>
+<script src="js/apk.js?v=35"></script>
+<script src="js/app.js?v=35"></script>
 </body>
 </html>

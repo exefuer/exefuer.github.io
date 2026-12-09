@@ -6,7 +6,7 @@
   'use strict';
 
   const PKG = 'com.dudu.watchface.mine';
-  const BUILD = '34';
+  const BUILD = '35';
 
   // 用户在网页里填的应用包名；不合法就退回默认值
   function pkgOf(state) {
@@ -412,16 +412,11 @@
     }
 
     if (secondHands.length) {
-      body.push('    /** 秒针需要每秒刷新一次（updateTime 默认每分钟才调一次） */');
-      body.push('    private final Handler handHandler = new Handler(Looper.getMainLooper());');
-      body.push('    private boolean handTickerStarted = false;');
-      body.push('    private final Runnable handTick = new Runnable() {');
-      body.push('        @Override');
-      body.push('        public void run() {');
-      body.push('            updateTime();');
-      body.push('            handHandler.postDelayed(this, 1000);');
-      body.push('        }');
-      body.push('    };');
+      body.push('    // 注意：WatchFace 的构造函数里就会调用 initView()，那时字段初始化还没执行，');
+      body.push('    // 所以 Handler 不能写成字段初始化，必须在 initView 里创建');
+      body.push('    private Handler handHandler;');
+      body.push('    private Runnable handTick;');
+      body.push('    private boolean handTickerStarted;');
       body.push('');
     }
 
@@ -438,10 +433,20 @@
         body.push('        applyFont(' + camel(w.id) + ', "fonts/' + font.name + '");');
       });
     });
-    if (secondHands.length) body.push('        if (!handTickerStarted) {');
-    if (secondHands.length) body.push('            handTickerStarted = true;');
-    if (secondHands.length) body.push('            handHandler.post(handTick);');
-    if (secondHands.length) body.push('        }');
+    if (secondHands.length) {
+      body.push('        if (!handTickerStarted) {');
+      body.push('            handTickerStarted = true;');
+      body.push('            handHandler = new Handler(Looper.getMainLooper());');
+      body.push('            handTick = new Runnable() {');
+      body.push('                @Override');
+      body.push('                public void run() {');
+      body.push('                    updateTime();');
+      body.push('                    handHandler.postDelayed(this, 1000);');
+      body.push('                }');
+      body.push('            };');
+      body.push('            handHandler.post(handTick);');
+      body.push('        }');
+    }
     body.push('    }');
 
     if (timeWidgets.length || arcTime.length || dateWidgets.length || weekWidgets.length || hands.length) {
@@ -461,7 +466,9 @@
       body.push('');
       body.push('    @Override');
       body.push('    protected void onDetachedFromWindow() {');
-      body.push('        handHandler.removeCallbacks(handTick);');
+      body.push('        if (handHandler != null && handTick != null) {');
+      body.push('            handHandler.removeCallbacks(handTick);');
+      body.push('        }');
       body.push('        super.onDetachedFromWindow();');
       body.push('    }');
     }
