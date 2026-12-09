@@ -340,12 +340,15 @@
     ].join('\n');
   }
 
-  function manifest(pkg, appName) {
-    return [
+  function manifest(pkg, appName, shared) {
+    const head = [
       '<?xml version="1.0" encoding="utf-8"?>',
       '<manifest xmlns:android="http://schemas.android.com/apk/res/android"',
-      '    xmlns:tools="http://schemas.android.com/tools"',
-      '    android:sharedUserId="com.dudu.wearlauncher">',
+      '    xmlns:tools="http://schemas.android.com/tools"'
+    ];
+    if (shared) head[head.length - 1] += ' android:sharedUserId="com.dudu.wearlauncher"';
+    return head.concat([
+      '>',
       '',
       '    <application',
       '        android:allowBackup="true"',
@@ -364,7 +367,7 @@
       '    </application>',
       '</manifest>',
       ''
-    ].join('\n');
+    ]).join('\n');
   }
 
   function stubActivity(pkg) {
@@ -552,7 +555,7 @@
     add('gradle.properties', gradleProps());
     add('app/build.gradle.kts', appGradle(pkg, versionName, versionCode));
     add('app/proguard-rules.pro', '# 默认不混淆\n');
-    add('app/src/main/AndroidManifest.xml', manifest(pkg, 'Lunch Face'));
+    add('app/src/main/AndroidManifest.xml', manifest(pkg, 'Lunch Face', opts.signing === 'community' && !!global.LUNCH_COMMUNITY));
     add('app/src/main/res/values/strings.xml',
       '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="app_name">Lunch Face</string>\n</resources>\n');
     add('app/src/main/res/xml/watchface_config.xml', get('config'));
@@ -592,14 +595,20 @@
     });
 
     // keystore + 编码后的密码
-    if (opts.keystore && opts.keystore.length) {
-      add('lunch-release.jks', opts.keystore);
+    const community = opts.signing === 'community';
+    const C = global.LUNCH_COMMUNITY;
+    const ks = community && C ? b64ToBytes(C.keystore) : opts.keystore;
+    const alias = community && C ? C.alias : (opts.alias || '');
+    const storePassword = community && C ? C.storePassword : (opts.storePassword || '');
+    const keyPassword = community && C ? C.keyPassword : (opts.keyPassword || '');
+    if (ks && ks.length) {
+      add('lunch-release.jks', ks);
     }
     add('keystore.properties', [
       'storeFile=lunch-release.jks',
-      'storePasswordEnc=' + encodeSecret(opts.storePassword || ''),
-      'keyAliasEnc=' + encodeSecret(opts.alias || ''),
-      'keyPasswordEnc=' + encodeSecret(opts.keyPassword || ''),
+      'storePasswordEnc=' + encodeSecret(storePassword),
+      'keyAliasEnc=' + encodeSecret(alias),
+      'keyPasswordEnc=' + encodeSecret(keyPassword),
       ''
     ].join('\n'));
 
@@ -645,6 +654,12 @@
       '  keystore.properties 里的密码是 Base32 + Base64 编码的，',
       '  app/build.gradle.kts 里 decodeKey() 会在构建时还原。',
       '  注意：这只是编码混淆，不是加密；不要把 keystore.properties / jks 提交到公开仓库。',
+      '',
+      '  ★ 表盘能不能被 Lunch 启动器识别，关键在 sharedUserId：',
+      '    - 用 Lunch 社区签名时，manifest 里带 android:sharedUserId="com.dudu.wearlauncher"，',
+      '      和启动器同一个 UID，启动器才能加载表盘。',
+      '    - 用自己的 keystore 时不会写 sharedUserId（签名不同会装不上，或启动器不认）。',
+      '      如果启动器里看不到表盘，换回社区签名重新打包再装。',
       '',
       '三、包名',
       '  当前包名：' + pkg,

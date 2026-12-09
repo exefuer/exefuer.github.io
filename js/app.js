@@ -6,7 +6,7 @@
   'use strict';
 
   const STORAGE_KEY = 'lunch-face-studio-v2';
-  const BUILD = '37';
+  const BUILD = '38';
 
   const WIDGETS = {
     time: { label: '时间', preview: '12:00', kind: 'text', size: 86, prefix: 'tv_time', x: 45, y: 116 },
@@ -1884,6 +1884,7 @@
     const el = document.getElementById('apk-modal');
     if (!el) return;
     el.hidden = false;
+    syncApkSignFields();
     const st = document.getElementById('apk-status');
     if (st) { st.textContent = ''; st.classList.remove('is-err'); }
   }
@@ -1898,6 +1899,16 @@
     if (st) { st.textContent = msg; st.classList.add('is-err'); }
   }
 
+  function apkSignMode() {
+    const el = document.querySelector('input[name="apk-sign"]:checked');
+    return el ? el.value : 'community';
+  }
+
+  function syncApkSignFields() {
+    const box = document.getElementById('apk-custom-fields');
+    if (box) box.hidden = apkSignMode() !== 'custom';
+  }
+
   function buildApkPackage() {
     const status = document.getElementById('apk-status');
     const btn = document.getElementById('apk-build');
@@ -1907,10 +1918,15 @@
     const versionName = document.getElementById('apk-version-name').value.trim() || '1.0';
     const versionCode = Number(document.getElementById('apk-version-code').value) || 1;
     const pkg = pkgValid(state.pkg) ? state.pkg : DEFAULTS.pkg;
+    const signing = apkSignMode();
 
-    if (!apkKeystoreBytes) { apkError('请先选择 keystore 文件（.jks / .keystore）'); return; }
-    if (!alias) { apkError('请填写密钥别名 alias'); return; }
-    if (!storePass || !keyPass) { apkError('请填写密钥库密码和密钥密码'); return; }
+    if (signing === 'community') {
+      if (!window.LUNCH_COMMUNITY) { apkError('社区签名数据没加载，请刷新页面重试'); return; }
+    } else {
+      if (!apkKeystoreBytes) { apkError('请先选择 keystore 文件（.jks / .keystore）'); return; }
+      if (!alias) { apkError('请填写密钥别名 alias'); return; }
+      if (!storePass || !keyPass) { apkError('请填写密钥库密码和密钥密码'); return; }
+    }
 
     status.classList.remove('is-err');
     status.textContent = '正在生成工程包…';
@@ -1919,6 +1935,7 @@
       try {
         const bytes = LunchApk.build(state, {
           pkg: pkg,
+          signing: signing,
           keystore: apkKeystoreBytes,
           alias: alias,
           storePassword: storePass,
@@ -1928,7 +1945,9 @@
         });
         const blob = new Blob([bytes], { type: 'application/zip' });
         downloadBlob(blob, 'lunch-face-project.zip');
-        status.textContent = '已生成 lunch-face-project.zip（' + Math.round(bytes.length / 1024) + ' KB）。用 Android Studio 打开这个工程，Build 即可出签名 APK。';
+        status.textContent = '已生成 lunch-face-project.zip（' + Math.round(bytes.length / 1024) + ' KB）' +
+          (signing === 'community' ? '，已用 Lunch 社区签名配置。' : '，用的是你自己的 keystore。') +
+          '用 Android Studio 打开工程 Build 即可。';
         toast('工程包已生成');
       } catch (err) {
         apkError('生成失败：' + (err && err.message ? err.message : err));
@@ -1993,6 +2012,10 @@
 
     const apkBtn = document.getElementById('btn-apk');
     if (apkBtn) apkBtn.addEventListener('click', openApkModal);
+    document.querySelectorAll('input[name="apk-sign"]').forEach(function (r) {
+      r.addEventListener('change', syncApkSignFields);
+    });
+    syncApkSignFields();
     document.querySelectorAll('[data-apk-close]').forEach(function (el) {
       el.addEventListener('click', closeApkModal);
     });

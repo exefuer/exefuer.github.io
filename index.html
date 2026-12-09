@@ -7,7 +7,7 @@
 <meta name="description" content="在浏览器里像 Figma 一样拖拽设计 Lunch 表盘，导出 PNG 与 Android 工程文件。">
 <meta name="theme-color" content="#FEF7FF">
 <link rel="icon" type="image/png" href="assets/ic_launcher.png">
-<link rel="stylesheet" href="css/style.css?v=37">
+<link rel="stylesheet" href="css/style.css?v=38">
 </head>
 <body>
 <div class="app">
@@ -209,16 +209,22 @@
         <span>密码写入工程时会先做 <b>Base32</b> 编码、再 <b>Base64</b> 编码；构建时由 Gradle 在本地解码。注意：这只是混淆，不是加密。</span>
         <span class="apk-warn">静态网页不能直接调用 aapt2 / d8 / apksigner，所以这里生成完整工程（含签名配置），在 Android Studio 或本地 Gradle 一键出 APK。</span>
       </div>
-      <div class="apk-grid">
+      <div class="apk-sign">
+        <label class="radio-line"><input type="radio" name="apk-sign" value="community" checked> 用 Lunch 社区签名（推荐，启动器才认）</label>
+        <label class="radio-line"><input type="radio" name="apk-sign" value="custom"> 用我自己的 keystore</label>
+        <p class="apk-hint">社区签名用的是 Lunch 开源仓库里的公共 keystore，和启动器共享 UID，表盘才能被加载；自己的 key 可能装得上但启动器不识别。</p>
+      </div>
+      <div class="apk-grid" id="apk-custom-fields">
         <label class="apk-field apk-wide"><span>Keystore（.jks / .keystore）</span><input type="file" id="apk-keystore" accept=".jks,.keystore,.bks"></label>
         <label class="apk-field"><span>别名 alias</span><input class="text-input" id="apk-alias" placeholder="release" spellcheck="false"></label>
         <label class="apk-field"><span>密钥库密码</span><input class="text-input" type="password" id="apk-store-pass" autocomplete="off"></label>
         <label class="apk-field"><span>密钥密码</span><input class="text-input" type="password" id="apk-key-pass" autocomplete="off"></label>
+      </div>
+      <div class="apk-grid">
         <label class="apk-field"><span>版本名</span><input class="text-input" id="apk-version-name" value="1.0"></label>
         <label class="apk-field"><span>版本号</span><input class="text-input" type="number" id="apk-version-code" value="1" min="1"></label>
       </div>
       <p class="apk-status" id="apk-status"></p>
-    </div>
     <div class="apk-foot">
       <button class="btn btn-ghost" type="button" data-apk-close>取消</button>
       <button class="btn btn-primary" id="apk-build" type="button">生成工程包（.zip）</button>
@@ -277,10 +283,11 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/face.js?v=37"></script>
-<script src="js/codegen.js?v=37"></script>
-<script src="js/wrapper.js?v=37"></script>
-<script src="js/apk.js?v=37"></script>
-<script src="js/app.js?v=37"></script>
+<script src="js/face.js?v=38"></script>
+<script src="js/codegen.js?v=38"></script>
+<script src="js/community.js?v=38"></script>
+<script src="js/wrapper.js?v=38"></script>
+<script src="js/apk.js?v=38"></script>
+<script src="js/app.js?v=38"></script>
 </body>
 </html>
