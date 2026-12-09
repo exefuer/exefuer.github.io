@@ -130,6 +130,12 @@
 
   function text(str) { return utf8(str); }
 
+  function b64ToBytes(b64) {
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
   function dataUrlBytes(url) {
     const base64 = String(url).split(',')[1] || '';
     const bin = atob(base64);
@@ -215,8 +221,8 @@
   function rootGradle() {
     return [
       'plugins {',
-      '    id("com.android.application") version "8.1.4" apply false',
-      '    id("com.android.library") version "8.1.4" apply false',
+      '    id("com.android.application") version "8.7.0" apply false',
+      '    id("com.android.library") version "8.7.0" apply false',
       '}',
       ''
     ].join('\n');
@@ -264,7 +270,7 @@
       '}',
       '',
       'val keystorePropsFile = rootProject.file("keystore.properties")',
-      'val keystoreProps = java.util.Properties().apply {',
+      'val keystoreProps = Properties().apply {',
       '    if (keystorePropsFile.exists()) keystorePropsFile.inputStream().use { load(it) }',
       '}',
       '',
@@ -328,11 +334,6 @@
       '        sourceCompatibility = JavaVersion.VERSION_11',
       '        targetCompatibility = JavaVersion.VERSION_11',
       '    }',
-      '}',
-      '',
-      'dependencies {',
-      '    implementation("com.blankj:utilcodex:1.31.1")',
-      '    implementation("androidx.core:core-ktx:1.10.1")',
       '}',
       ''
     ].join('\n');
@@ -558,9 +559,14 @@
     add('watchface-dev-utils/build.gradle.kts', libGradle());
     add('watchface-dev-utils/src/main/AndroidManifest.xml', devManifest());
     add('watchface-dev-utils/src/main/java/com/dudu/wearlauncher/model/WatchFace.java', WATCH_FACE_JAVA);
-    add('watchface-dev-utils/src/main/java/com/dudu/wearlauncher/utils/ILog.java', ILOG_JAVA);
-    add('watchface-dev-utils/src/main/java/com/dudu/wearlauncher/utils/ScreenUtils.java', SCREEN_UTILS_JAVA);
 
+    const W = global.LUNCH_WRAPPER;
+    if (W && W.jar) {
+      add('gradle/wrapper/gradle-wrapper.jar', b64ToBytes(W.jar));
+      add('gradle/wrapper/gradle-wrapper.properties', W.props);
+      add('gradlew', W.sh);
+      add('gradlew.bat', W.bat);
+    }
     add('README-APK.txt', readme(pkg));
 
     return zip(files);
@@ -580,9 +586,10 @@
       '  3. 菜单 Build → Generate Signed App Bundle / APK，或直接点 Build APK。',
       '     release 的签名配置已写好（读取 keystore.properties，密码会先解码）。',
       '',
-      '  或者命令行（需要 JDK 和 Gradle）：',
-      '    gradle assembleRelease',
-      '  产物在 app/build/outputs/apk/release/。',
+      '  或者命令行（需要 JDK 11+，工程里已经带了 gradlew）：',
+      '    gradlew.bat assembleRelease      (Windows)',
+      '    ./gradlew assembleRelease        (macOS / Linux)',
+      '  产物在 app/build/outputs/apk/release/app-release.apk。',
       '',
       '二、签名',
       '  keystore 在工程根目录：lunch-release.jks',
