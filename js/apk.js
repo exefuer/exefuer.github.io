@@ -240,6 +240,7 @@
   function appGradle(pkg, versionName, versionCode) {
     return [
       'import java.util.Base64',
+      'import java.util.Properties',
       'import java.io.ByteArrayOutputStream',
       '',
       'plugins {',
@@ -482,6 +483,52 @@
     ''
   ].join('\n');
 
+  const BUILD_BAT = [
+    '@echo off',
+    'setlocal',
+    'cd /d "%~dp0"',
+    'echo === Lunch watch face - build signed APK ===',
+    'echo.',
+    'if not defined JAVA_HOME if exist "%ProgramFiles%\\Android\\Android Studio\\jbr\\bin\\java.exe" set "JAVA_HOME=%ProgramFiles%\\Android\\Android Studio\\jbr"',
+    'if not defined JAVA_HOME (',
+    '    echo [ERROR] JDK not found. Install Android Studio, or set JAVA_HOME to a JDK 11+.',
+    '    pause',
+    '    exit /b 1',
+    ')',
+    'if not exist "local.properties" if exist "%LOCALAPPDATA%\\Android\\Sdk" (',
+    '    echo sdk.dir=%LOCALAPPDATA:\\=\\\\%\\\\Android\\\\Sdk> "local.properties"',
+    ')',
+    'if not exist "local.properties" (',
+    '    echo [ERROR] Android SDK not found.',
+    '    echo         Open this folder in Android Studio once, or create local.properties with:',
+    '    echo         sdk.dir=C:\\\\Users\\\\you\\\\AppData\\\\Local\\\\Android\\\\Sdk',
+    '    pause',
+    '    exit /b 1',
+    ')',
+    'set "GRADLE_CMD="',
+    'where gradle >nul 2>nul && set "GRADLE_CMD=gradle"',
+    'if not defined GRADLE_CMD (',
+    '    for /d %%A in ("%USERPROFILE%\\.gradle\\wrapper\\dists\\gradle-8.9-bin") do (',
+    '        for /d %%B in ("%%A\\*") do (',
+    '            if exist "%%B\\gradle-8.9\\bin\\gradle.bat" set "GRADLE_CMD=%%B\\gradle-8.9\\bin\\gradle.bat"',
+    '        )',
+    '    )',
+    ')',
+    'if not defined GRADLE_CMD set "GRADLE_CMD=gradlew.bat"',
+    'echo [i] Building release APK...',
+    'call "%GRADLE_CMD%" assembleRelease --console=plain',
+    'if errorlevel 1 (',
+    '    echo.',
+    '    echo [FAILED] Build failed, see the log above.',
+    '    pause',
+    '    exit /b 1',
+    ')',
+    'echo.',
+    'echo [OK] app\\build\\outputs\\apk\\release\\app-release.apk',
+    'if exist "app\\build\\outputs\\apk\\release" start "" "app\\build\\outputs\\apk\\release"',
+    'pause',
+    ''
+  ].join('\r\n');
   /* ---------- 打包 ---------- */
 
   function build(state, opts) {
@@ -567,6 +614,7 @@
       add('gradlew', W.sh);
       add('gradlew.bat', W.bat);
     }
+    add('一键构建.bat', BUILD_BAT);
     add('README-APK.txt', readme(pkg));
 
     return zip(files);
@@ -581,7 +629,8 @@
       '工程是开源的：https://github.com/exefuer/exefuer.github.io',
       '',
       '一、构建',
-      '  1. 用 Android Studio 打开本目录（Open an existing project）。',
+      '  0. 最省事：双击 一键构建.bat（自动找 JDK / SDK，构建完自动打开输出目录）。',
+      '  1. 或者用 Android Studio 打开本目录（Open an existing project）。',
       '  2. 等待 Gradle Sync，SDK 用本机已安装的版本即可。',
       '  3. 菜单 Build → Generate Signed App Bundle / APK，或直接点 Build APK。',
       '     release 的签名配置已写好（读取 keystore.properties，密码会先解码）。',
