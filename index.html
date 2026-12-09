@@ -7,7 +7,7 @@
 <meta name="description" content="在浏览器里像 Figma 一样拖拽设计 Lunch 表盘，导出 PNG 与 Android 工程文件。">
 <meta name="theme-color" content="#FEF7FF">
 <link rel="icon" type="image/png" href="assets/ic_launcher.png">
-<link rel="stylesheet" href="css/style.css?v=38">
+<link rel="stylesheet" href="css/style.css?v=39">
 </head>
 <body>
 <div class="app">
@@ -210,7 +210,7 @@
         <span class="apk-warn">静态网页不能直接调用 aapt2 / d8 / apksigner，所以这里生成完整工程（含签名配置），在 Android Studio 或本地 Gradle 一键出 APK。</span>
       </div>
       <div class="apk-sign">
-        <label class="radio-line"><input type="radio" name="apk-sign" value="community" checked> 用 Lunch 社区签名（推荐，启动器才认）</label>
+        <label class="radio-line"><input type="radio" name="apk-sign" value="community" checked> 用 Lunch 社区签名（推荐，lunch和timelauncher才认）</label>
         <label class="radio-line"><input type="radio" name="apk-sign" value="custom"> 用我自己的 keystore</label>
         <p class="apk-hint">社区签名用的是 Lunch 开源仓库里的公共 keystore，和启动器共享 UID，表盘才能被加载；自己的 key 可能装得上但启动器不识别。</p>
       </div>
@@ -283,11 +283,11 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/face.js?v=38"></script>
-<script src="js/codegen.js?v=38"></script>
-<script src="js/community.js?v=38"></script>
-<script src="js/wrapper.js?v=38"></script>
-<script src="js/apk.js?v=38"></script>
-<script src="js/app.js?v=38"></script>
+<script src="js/face.js?v=39"></script>
+<script src="js/codegen.js?v=39"></script>
+<script src="js/community.js?v=39"></script>
+<script src="js/wrapper.js?v=39"></script>
+<script src="js/apk.js?v=39"></script>
+<script src="js/app.js?v=39"></script>
 </body>
 </html>
