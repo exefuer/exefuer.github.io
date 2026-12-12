@@ -1256,10 +1256,44 @@ html[data-theme="miuix"] .live-chip {
   backdrop-filter: blur(12px);
 }
 
-html[data-theme="miuix"] .seg button.is-active {
-  background: #1B3459;
-  color: #CFE0FF;
+/* Miuix Tabs（胶囊 variant）：容器 #242424，选中段实心 #277AF7 + 白字 + 蓝色光晕 */
+html[data-theme="miuix"] .seg,
+html[data-theme="miuix"] .theme-seg {
+  background: #242424;
+  border: 0;
+  border-radius: 999px;
+  padding: 3px;
+  gap: 2px;
+  overflow: visible;
 }
+
+html[data-theme="miuix"] .seg button,
+html[data-theme="miuix"] .theme-seg button {
+  min-height: 32px;
+  border: 0;
+  border-left: 0;
+  border-radius: 999px;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.4);
+  transition: background 0.15s var(--ease-out), color 0.15s var(--ease-out), box-shadow 0.2s var(--ease-out);
+}
+
+html[data-theme="miuix"] .seg button:hover,
+html[data-theme="miuix"] .theme-seg button:hover {
+  background: transparent;
+  color: #F2F2F2;
+}
+
+html[data-theme="miuix"] .seg button.is-active,
+html[data-theme="miuix"] .theme-seg button.is-active {
+  background: var(--primary);
+  color: #FFFFFF;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(76, 139, 245, 0.25);
+}
+
 
 html[data-theme="miuix"] .field-val,
 html[data-theme="miuix"] .font-hint,
@@ -1305,19 +1339,6 @@ html[data-theme="miuix"] ::selection { background: rgba(52, 130, 255, 0.35); col
 html[data-theme="dark"] .theme-seg button.is-active {
   background: var(--primary-container);
   color: var(--on-primary-container);
-}
-
-html[data-theme="miuix"] .theme-seg {
-  background: #1C1C1C;
-  border-color: #343434;
-}
-
-html[data-theme="miuix"] .theme-seg button { color: #A9A9A9; }
-html[data-theme="miuix"] .theme-seg button:hover { background: rgba(255, 255, 255, 0.06); }
-html[data-theme="miuix"] .theme-seg button.is-active {
-  background: #1B3459;
-  color: #CFE0FF;
-  box-shadow: inset 0 0 0 1px #2E4C7A;
 }
 
 /* 顶栏有 backdrop-filter 时会生成层叠上下文，抬高层级避免浮层被主区域盖住 */
