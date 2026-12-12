@@ -1269,43 +1269,60 @@ html[data-theme="miuix"] .insp-hint {
 
 html[data-theme="miuix"] ::selection { background: rgba(52, 130, 255, 0.35); color: #FFFFFF; }
 
-.theme-btn { display: inline-flex; align-items: center; gap: 6px; }
-.theme-btn svg { width: 14px; height: 14px; }
-/* ---------- theme switcher ---------- */
+/* ---------- theme segmented control ---------- */
 
-.theme-wrap { position: relative; }
-.theme-menu {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  min-width: 150px;
-  padding: 6px;
-  display: flex;
-  flex-direction: column;
+.theme-seg {
+  display: inline-flex;
+  align-items: center;
   gap: 2px;
-  border-radius: 14px;
+  padding: 3px;
+  border-radius: 999px;
   background: var(--surface-container-high);
   border: 1px solid var(--outline-variant);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
-  z-index: 80;
 }
-.theme-menu[hidden] { display: none; }
-.theme-menu button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 9px 12px;
+
+.theme-seg button {
+  height: 30px;
+  padding: 0 14px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 999px;
   background: transparent;
-  color: var(--on-surface);
-  font-size: 13px;
-  text-align: left;
+  color: var(--on-surface-variant);
+  font-size: 12px;
+  line-height: 30px;
+  white-space: nowrap;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
 }
-.theme-menu button:hover { background: color-mix(in srgb, var(--primary) 10%, transparent); }
-.theme-menu button.is-active { color: var(--primary); font-weight: 600; }
-.theme-menu button.is-active::after { content: "✓"; font-size: 12px; }
+
+.theme-seg button:hover { background: color-mix(in srgb, var(--on-surface) 8%, transparent); }
+
+.theme-seg button.is-active {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font-weight: 600;
+}
+
+html[data-theme="dark"] .theme-seg button.is-active {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+html[data-theme="miuix"] .theme-seg {
+  background: #1C1C1C;
+  border-color: #343434;
+}
+
+html[data-theme="miuix"] .theme-seg button { color: #A9A9A9; }
+html[data-theme="miuix"] .theme-seg button:hover { background: rgba(255, 255, 255, 0.06); }
+html[data-theme="miuix"] .theme-seg button.is-active {
+  background: #1B3459;
+  color: #CFE0FF;
+  box-shadow: inset 0 0 0 1px #2E4C7A;
+}
+
+/* 顶栏有 backdrop-filter 时会生成层叠上下文，抬高层级避免浮层被主区域盖住 */
+.topbar { position: relative; z-index: 40; }
+
 /* theme-aware export tips (dark/miuix 用 surface，而不是反色白卡片) */
 
 html[data-theme="dark"] .export-tips,

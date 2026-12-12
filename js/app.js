@@ -6,7 +6,7 @@
   'use strict';
 
   const STORAGE_KEY = 'lunch-face-studio-v2';
-  const BUILD = '41';
+  const BUILD = '42';
 
   const WIDGETS = {
     time: { label: '时间', preview: '12:00', kind: 'text', size: 86, prefix: 'tv_time', x: 45, y: 116 },
@@ -1834,8 +1834,6 @@
         return;
       }
       if (e.key === 'Escape') {
-        const themeMenu = document.getElementById('theme-menu');
-        if (themeMenu && !themeMenu.hidden) { closeThemeMenu(); return; }
         const apk = document.getElementById('apk-modal');
         if (apk && !apk.hidden) { closeApkModal(); return; }
         const welcome = document.getElementById('welcome');
@@ -2001,8 +1999,6 @@
     const theme = THEMES.filter(function (x) { return x.id === id; })[0] || THEMES[0];
     if (theme.id === 'light') document.documentElement.removeAttribute('data-theme');
     else document.documentElement.setAttribute('data-theme', theme.id);
-    const label = document.getElementById('theme-label');
-    if (label) label.textContent = theme.label;
     document.querySelectorAll('[data-theme-option]').forEach(function (b) {
       b.classList.toggle('is-active', b.getAttribute('data-theme-option') === theme.id);
     });
@@ -2013,33 +2009,6 @@
     }
   }
 
-  function openThemeMenu() {
-    const menu = document.getElementById('theme-menu');
-    const btn = document.getElementById('btn-theme');
-    if (!menu) return;
-    menu.hidden = false;
-    if (btn) btn.setAttribute('aria-expanded', 'true');
-  }
-
-  function closeThemeMenu() {
-    const menu = document.getElementById('theme-menu');
-    const btn = document.getElementById('btn-theme');
-    if (!menu) return;
-    menu.hidden = true;
-    if (btn) btn.setAttribute('aria-expanded', 'false');
-  }
-
-  function toggleThemeMenu() {
-    const menu = document.getElementById('theme-menu');
-    if (!menu) return;
-    if (menu.hidden) openThemeMenu(); else closeThemeMenu();
-  }
-  function cycleTheme() {
-    const order = ['light', 'dark', 'miuix'];
-    const next = order[(order.indexOf(currentTheme()) + 1) % order.length];
-    applyTheme(next, true);
-    toast('主题：' + (THEMES.filter(function (x) { return x.id === next; })[0] || {}).label);
-  }
   /* ---------- init ---------- */
 
   function init() {
@@ -2069,21 +2038,10 @@
     });
     maybeShowWelcome();
 
-    const themeBtn = document.getElementById('btn-theme');
-    if (themeBtn) {
-      themeBtn.addEventListener('click', function (e) {
-        e.stopPropagation();
-        toggleThemeMenu();
-      });
-    }
     document.querySelectorAll('[data-theme-option]').forEach(function (b) {
       b.addEventListener('click', function () {
         applyTheme(b.getAttribute('data-theme-option'), true);
-        closeThemeMenu();
       });
-    });
-    document.addEventListener('click', function (e) {
-      if (!e.target.closest('.theme-wrap')) closeThemeMenu();
     });
     applyTheme(currentTheme(), false);
 
