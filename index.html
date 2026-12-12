@@ -7,7 +7,8 @@
 <meta name="description" content="在浏览器里像 Figma 一样拖拽设计 Lunch 表盘，导出 PNG 与 Android 工程文件。">
 <meta name="theme-color" content="#FEF7FF">
 <link rel="icon" type="image/png" href="assets/ic_launcher.png">
-<link rel="stylesheet" href="css/style.css?v=39">
+<script>try{var __t=localStorage.getItem('lunch-face-theme');if(__t==='dark'||__t==='miuix')document.documentElement.setAttribute('data-theme',__t);}catch(e){}</script>
+<link rel="stylesheet" href="css/style.css?v=40">
 </head>
 <body>
 <div class="app">
@@ -25,6 +26,14 @@
       <span class="build-chip" id="build-tag">build</span>
       <a class="btn btn-ghost" href="https://github.com/dudu-cyan/Lunch" target="_blank" rel="noreferrer">源码仓库</a>
       <button class="btn btn-ghost" id="btn-help" type="button" title="使用说明">怎么用</button>
+      <div class="theme-wrap">
+        <button class="btn btn-ghost theme-btn" id="btn-theme" type="button" title="切换主题" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><circle cx="12" cy="12" r="8.4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 3.6v16.8" stroke="currentColor" stroke-width="1.7"/><path d="M12 3.6a8.4 8.4 0 010 16.8z" fill="currentColor"/></svg><span id="theme-label">浅色</span></button>
+        <div class="theme-menu" id="theme-menu" hidden>
+          <button type="button" data-theme-option="light">浅色</button>
+          <button type="button" data-theme-option="dark">深色</button>
+          <button type="button" data-theme-option="miuix">Miuix</button>
+        </div>
+      </div>
       <button class="btn btn-ghost" id="btn-apk" type="button">打包 APK</button>
       <button class="btn btn-primary" id="btn-export" type="button">导出工程</button>
     </div>
@@ -283,11 +292,11 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/face.js?v=39"></script>
-<script src="js/codegen.js?v=39"></script>
-<script src="js/community.js?v=39"></script>
-<script src="js/wrapper.js?v=39"></script>
-<script src="js/apk.js?v=39"></script>
-<script src="js/app.js?v=39"></script>
+<script src="js/face.js?v=40"></script>
+<script src="js/codegen.js?v=40"></script>
+<script src="js/community.js?v=40"></script>
+<script src="js/wrapper.js?v=40"></script>
+<script src="js/apk.js?v=40"></script>
+<script src="js/app.js?v=40"></script>
 </body>
 </html>

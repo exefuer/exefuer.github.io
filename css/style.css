@@ -47,6 +47,10 @@
 
   --font: "Roboto", "Segoe UI", system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
   --mono: "Roboto Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+
+  --primary-hover: #7a66b3;
+  --primary-active: #5b468f;
+  --stage-glow: #ffffff;
 }
 
 * { box-sizing: border-box; }
@@ -222,7 +226,7 @@ button { cursor: pointer; }
   cursor: pointer;
   user-select: none;
 }
-.switch-row + .switch-row { border-top: 1px solid rgba(202, 196, 208, 0.4); }
+.switch-row + .switch-row { border-top: 1px solid var(--outline-variant); }
 .switch-label { font-size: 14px; line-height: 20px; color: var(--on-surface); }
 .switch-row input { position: absolute; opacity: 0; width: 0; height: 0; }
 
@@ -366,7 +370,7 @@ button { cursor: pointer; }
   transition: background 0.15s, color 0.15s;
 }
 .seg button:first-child { border-left: 0; }
-.seg button:hover { background: rgba(103, 80, 164, 0.08); }
+.seg button:hover { background: color-mix(in srgb, var(--primary) 10%, transparent); }
 .seg button.is-active {
   background: var(--secondary-container);
   color: var(--on-secondary-container);
@@ -435,8 +439,8 @@ input[type="range"]::-moz-range-thumb {
   color: var(--on-primary);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
 }
-.btn-primary:hover { background: #7a66b3; border-color: #7a66b3; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.18); }
-.btn-primary:active { background: #5b468f; border-color: #5b468f; }
+.btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.18); }
+.btn-primary:active { background: var(--primary-active); border-color: var(--primary-active); }
 
 .btn-ghost { border-color: transparent; padding: 0 14px; }
 .btn-block { width: 100%; }
@@ -578,7 +582,7 @@ input[type="range"]::-moz-range-thumb {
   padding: 24px;
   overflow: hidden;
   background:
-    radial-gradient(760px 560px at 50% 38%, #ffffff 0%, rgba(255, 255, 255, 0) 72%),
+    radial-gradient(760px 560px at 50% 38%, var(--stage-glow) 0%, transparent 72%),
     var(--surface-container-low);
 }
 
@@ -1093,3 +1097,212 @@ body.focus .watch { width: min(78vh, 620px); }
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
 }
+
+/* ============================================================
+   Themes — 浅色（默认 M3）/ 深色（M3）/ Miuix（HyperOS）
+   ============================================================ */
+
+/* ---------- M3 dark ---------- */
+
+html[data-theme="dark"] {
+  --primary: #d0bcff;
+  --on-primary: #381e72;
+  --primary-container: #4f378b;
+  --on-primary-container: #eaddff;
+
+  --secondary: #ccc2dc;
+  --on-secondary: #332d41;
+  --secondary-container: #4a4458;
+  --on-secondary-container: #e8def8;
+
+  --tertiary: #efb8c8;
+  --tertiary-container: #633b48;
+  --on-tertiary-container: #ffd8e4;
+
+  --surface: #141218;
+  --surface-dim: #141218;
+  --surface-container-lowest: #0f0d13;
+  --surface-container-low: #1d1b20;
+  --surface-container: #211f26;
+  --surface-container-high: #2b2930;
+  --surface-container-highest: #36343b;
+  --on-surface: #e6e0e9;
+  --on-surface-variant: #cac4d0;
+
+  --outline: #938f99;
+  --outline-variant: #49454f;
+
+  --inverse-surface: #e6e0e9;
+  --inverse-on-surface: #313033;
+
+  --error: #f2b8b5;
+  --error-container: #8c1d18;
+  --on-error-container: #f9dedc;
+
+  --primary-hover: #b9a5e8;
+  --primary-active: #a68fd6;
+  --stage-glow: rgba(208, 188, 255, 0.10);
+}
+
+/* ---------- Miuix (HyperOS, dark-first) ---------- */
+
+html[data-theme="miuix"] {
+  --primary: #3482FF;
+  --on-primary: #ffffff;
+  --primary-container: #1B3459;
+  --on-primary-container: #CFE0FF;
+
+  --secondary: #5A5A5A;
+  --on-secondary: #F2F2F2;
+  --secondary-container: #2C2C2C;
+  --on-secondary-container: #E6E6E6;
+
+  --tertiary: #7FA8E8;
+  --tertiary-container: #22344F;
+  --on-tertiary-container: #CFE0FF;
+
+  --surface: #161616;
+  --surface-dim: #0C0C0C;
+  --surface-container-lowest: #1C1C1C;
+  --surface-container-low: #161616;
+  --surface-container: #1C1C1C;
+  --surface-container-high: #242424;
+  --surface-container-highest: #2C2C2C;
+  --on-surface: #F2F2F2;
+  --on-surface-variant: #A9A9A9;
+
+  --outline: #484848;
+  --outline-variant: #343434;
+
+  --inverse-surface: #F2F2F2;
+  --inverse-on-surface: #161616;
+
+  --error: #F12522;
+  --error-container: #2E0603;
+  --on-error-container: #FFDAD6;
+
+  --shape-xs: 8px;
+  --shape-sm: 12px;
+  --shape-md: 16px;
+  --shape-lg: 20px;
+  --shape-xl: 28px;
+
+  --font: "MiSans", "Mi Sans", -apple-system, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+
+  --primary-hover: #5D9BFF;
+  --primary-active: #277AF7;
+  --stage-glow: rgba(39, 122, 247, 0.12);
+
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html[data-theme="miuix"] body { background: #161616; }
+
+html[data-theme="miuix"] .topbar {
+  background: rgba(12, 12, 12, 0.72);
+  border-bottom-color: #2A2A2A;
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+}
+
+html[data-theme="miuix"] .panel {
+  background: rgba(22, 22, 22, 0.72);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+html[data-theme="miuix"] .panel-left { border-right-color: #2A2A2A; }
+html[data-theme="miuix"] .panel-right { border-left-color: #2A2A2A; }
+
+html[data-theme="miuix"] .stage {
+  background:
+    radial-gradient(760px 560px at 50% 38%, var(--stage-glow) 0%, transparent 72%),
+    #0E0E0E;
+}
+
+html[data-theme="miuix"] .btn { border-radius: 14px; transition: background 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out), border-color 0.2s var(--ease-out), transform 0.2s var(--spring); }
+html[data-theme="miuix"] .btn:active { transform: scale(0.97); }
+
+html[data-theme="miuix"] .btn-primary {
+  background: linear-gradient(180deg, #4A8FFF 0%, #2F7AF0 100%);
+  border-color: transparent;
+  box-shadow: 0 2px 10px rgba(52, 130, 255, 0.35);
+}
+html[data-theme="miuix"] .btn-primary:hover {
+  background: linear-gradient(180deg, #5D9BFF 0%, #3B85F5 100%);
+  box-shadow: 0 4px 16px rgba(52, 130, 255, 0.45);
+}
+html[data-theme="miuix"] .btn-primary:active { background: linear-gradient(180deg, #277AF7 0%, #1F6BE0 100%); }
+
+html[data-theme="miuix"] .palette-item { border-radius: 16px; transition: background 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out), transform 0.2s var(--spring); }
+html[data-theme="miuix"] .palette-item:hover { box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); }
+html[data-theme="miuix"] .palette-item:active { transform: scale(0.97); }
+
+html[data-theme="miuix"] .modal-card,
+html[data-theme="miuix"] .welcome-card,
+html[data-theme="miuix"] .apk-card {
+  border-radius: 22px;
+  background: #1C1C1C;
+}
+
+html[data-theme="miuix"] .switch-track { background: #3A3A3A; }
+html[data-theme="miuix"] .switch-knob { transition-timing-function: var(--spring); }
+html[data-theme="miuix"] .switch-row input:checked + .switch-track { background: var(--primary); }
+
+html[data-theme="miuix"] .live-chip {
+  background: rgba(28, 28, 28, 0.78);
+  border-color: #343434;
+  backdrop-filter: blur(12px);
+}
+
+html[data-theme="miuix"] .seg button.is-active {
+  background: #1B3459;
+  color: #CFE0FF;
+}
+
+html[data-theme="miuix"] .field-val,
+html[data-theme="miuix"] .font-hint,
+html[data-theme="miuix"] .insp-hint {
+  color: #A9A9A9;
+}
+
+html[data-theme="miuix"] ::selection { background: rgba(52, 130, 255, 0.35); color: #FFFFFF; }
+
+.theme-btn { display: inline-flex; align-items: center; gap: 6px; }
+.theme-btn svg { width: 14px; height: 14px; }
+/* ---------- theme switcher ---------- */
+
+.theme-wrap { position: relative; }
+.theme-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 150px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-radius: 14px;
+  background: var(--surface-container-high);
+  border: 1px solid var(--outline-variant);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+  z-index: 80;
+}
+.theme-menu[hidden] { display: none; }
+.theme-menu button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--on-surface);
+  font-size: 13px;
+  text-align: left;
+}
+.theme-menu button:hover { background: color-mix(in srgb, var(--primary) 10%, transparent); }
+.theme-menu button.is-active { color: var(--primary); font-weight: 600; }
+.theme-menu button.is-active::after { content: "✓"; font-size: 12px; }

@@ -32,7 +32,8 @@
 11. **快捷键**：`Delete` 删除、`Ctrl+D` 复制、`Ctrl+Z` 撤销、`Ctrl+Shift+Z` 重做、`Esc` 取消选择。
 12. **导出**：`下载 PNG` 按画布尺寸 ×3 出图；`导出工程` 出 `watchface_config.xml`、`layout_watchface.xml`、`WatchFaceImpl.java`、渐变背景 drawable 和接入步骤。
 13. **打包 APK**：右上角「打包 APK」→ 选择 keystore、填别名和密码 → 生成完整 Gradle 工程 `.zip`（含签名配置、`watchface-dev-utils` 模块和素材）。密码按 Base32 + Base64 编码写进工程，构建时在本地解码；网页不上传任何文件。静态网页不能直接编译 APK，需要用 Android Studio 打开工程 Build。
-14. **启动器识别**：表盘必须和 Lunch 启动器共享 UID 才能被识别，所以打包默认用「Lunch 社区签名」（开源仓库里的公共 keystore，manifest 里带 `android:sharedUserId`）。用自己的 keystore 时不会写 sharedUserId，可能装得上但启动器看不到；遇到这种情况换回社区签名重新打包。
+14. **主题**：右上角主题按钮可切换「浅色 / 深色 / Miuix（HyperOS 风格）」，选择会保存在本地。Miuix 主题用自 https://bmbxwbh.github.io/miuix-console/ 的 HyperOS 设计令牌（#3482FF 主色、5 级深色 surface、16px 圆角、弹簧动效、毛玻璃），只作用于编辑界面，不影响表盘本身。
+15. **启动器识别**：表盘必须和 Lunch 启动器共享 UID 才能被识别，所以打包默认用「Lunch 社区签名」（开源仓库里的公共 keystore，manifest 里带 `android:sharedUserId`）。用自己的 keystore 时不会写 sharedUserId，可能装得上但启动器看不到；遇到这种情况换回社区签名重新打包。
 
 ## 应用包名
 
