@@ -1498,3 +1498,47 @@ html[data-mode="dark"] .export-tips .btn-primary {
   border-color: transparent;
 }
 html[data-mode="dark"] .export-tips .btn-primary:hover { background: var(--primary-hover); }
+/* ---------- 分段控件滑动指示块（主题 / 背景类型等） ---------- */
+
+.seg,
+.theme-seg { position: relative; transition: background-color 0.35s ease, border-color 0.35s ease; }
+
+.seg button,
+.theme-seg button { position: relative; z-index: 1; transition: color 0.3s ease, background-color 0.3s ease; }
+
+.seg-ind {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  border-radius: 999px;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0;
+  background: var(--secondary-container);
+  transition:
+    transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.2s ease,
+    opacity 0.2s ease,
+    background 0.3s ease;
+}
+
+.seg-ind[data-init] { transition: none; }
+
+.theme-seg .seg-ind { background: var(--primary-container); }
+
+.seg button.is-active,
+.theme-seg button.is-active { background: transparent; }
+
+html[data-theme="miuix"] .seg-ind {
+  background: var(--primary);
+  box-shadow: 0 2px 8px rgba(76, 139, 245, 0.25);
+}
+
+html[data-theme="miuix"] .seg button.is-active,
+html[data-theme="miuix"] .theme-seg button.is-active {
+  background: transparent;
+  box-shadow: none;
+}

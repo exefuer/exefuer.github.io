@@ -6,7 +6,7 @@
   'use strict';
 
   const STORAGE_KEY = 'lunch-face-studio-v2';
-  const BUILD = '44';
+  const BUILD = '45';
 
   const WIDGETS = {
     time: { label: '时间', preview: '12:00', kind: 'text', size: 86, prefix: 'tv_time', x: 45, y: 116 },
@@ -1197,6 +1197,7 @@
     const w = selected();
     inspector.innerHTML = w ? renderWidgetInspector(w) : renderEmptyInspector();
     bindInspector(w);
+    requestAnimationFrame(refreshSegIndicators);
   }
 
   function bindInspector(w) {
@@ -2037,6 +2038,37 @@
     applyMode(currentMode() === 'dark' ? 'light' : 'dark', true);
   }
 
+  /* ---------- 分段控件的滑动指示块 ---------- */
+
+  function ensureSegIndicator(container) {
+    let ind = container.querySelector(':scope > .seg-ind');
+    if (!ind) {
+      ind = document.createElement('span');
+      ind.className = 'seg-ind';
+      ind.setAttribute('data-init', '');
+      container.insertBefore(ind, container.firstChild);
+      requestAnimationFrame(function () { ind.removeAttribute('data-init'); });
+    }
+    return ind;
+  }
+
+  function positionSegIndicator(container) {
+    if (!container || !container.isConnected) return;
+    const ind = ensureSegIndicator(container);
+    const active = container.querySelector('button.is-active');
+    if (!active) { ind.style.opacity = '0'; return; }
+    const cr = container.getBoundingClientRect();
+    const ar = active.getBoundingClientRect();
+    if (!ar.width) { ind.style.opacity = '0'; return; }
+    ind.style.width = ar.width + 'px';
+    ind.style.height = ar.height + 'px';
+    ind.style.transform = 'translate(' + (ar.left - cr.left) + 'px,' + (ar.top - cr.top) + 'px)';
+    ind.style.opacity = '1';
+  }
+
+  function refreshSegIndicators() {
+    document.querySelectorAll('.seg, .theme-seg').forEach(positionSegIndicator);
+  }
   /* ---------- init ---------- */
 
   function init() {
@@ -2075,6 +2107,12 @@
     if (modeBtn) modeBtn.addEventListener('click', toggleMode);
     applyTheme(currentTheme(), false);
     applyMode(currentMode(), false);
+
+    document.addEventListener('click', function (e) {
+      if (e.target.closest('.seg button, .theme-seg button')) setTimeout(refreshSegIndicators, 0);
+    });
+    window.addEventListener('resize', function () { setTimeout(refreshSegIndicators, 60); });
+    requestAnimationFrame(refreshSegIndicators);
 
     const apkBtn = document.getElementById('btn-apk');
     if (apkBtn) apkBtn.addEventListener('click', openApkModal);
