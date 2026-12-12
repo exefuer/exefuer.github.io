@@ -6,7 +6,7 @@
   'use strict';
 
   const STORAGE_KEY = 'lunch-face-studio-v2';
-  const BUILD = '46';
+  const BUILD = '47';
 
   const WIDGETS = {
     time: { label: '时间', preview: '12:00', kind: 'text', size: 86, prefix: 'tv_time', x: 45, y: 116 },
@@ -2009,6 +2009,15 @@
     meta.setAttribute('content', pair[currentMode()] || pair.light);
   }
 
+  function syncGlassTheme() {
+    if (!window.LunchGlass) return;
+    if (currentTheme() === 'glass') {
+      window.LunchGlass.setDark(currentMode() === 'dark');
+      window.LunchGlass.start();
+    } else {
+      window.LunchGlass.stop();
+    }
+  }
   function applyTheme(id, persist) {
     const theme = (id === 'miuix' || id === 'glass') ? id : 'material';
     document.documentElement.setAttribute('data-theme', theme);
@@ -2016,6 +2025,7 @@
       b.classList.toggle('is-active', b.getAttribute('data-theme-option') === theme);
     });
     syncThemeMeta();
+    syncGlassTheme();
     if (persist) {
       try { localStorage.setItem(THEME_KEY, theme); } catch (err) { /* ignore */ }
     }
@@ -2030,6 +2040,7 @@
       btn.classList.toggle('is-dark', m === 'dark');
     }
     syncThemeMeta();
+    syncGlassTheme();
     if (persist) {
       try { localStorage.setItem(MODE_KEY, m); } catch (err) { /* ignore */ }
     }

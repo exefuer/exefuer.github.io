@@ -1818,3 +1818,63 @@ html[data-theme="glass"] .switch-knob { background: #FFFFFF; }
 html[data-theme="glass"] .modal-backdrop,
 html[data-theme="glass"] .welcome-backdrop,
 html[data-theme="glass"] .apk-backdrop { backdrop-filter: blur(6px); }
+/* ---------- Liquid Glass：WebGL 折射背景层 ---------- */
+
+#glass-bg {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  display: none;
+  pointer-events: none;
+  background: #0B1020;
+}
+
+html[data-theme="glass"] #glass-bg { display: block; }
+
+/* ---------- Material：三个独立的胶囊按钮（不共用容器 / 指示块） ---------- */
+
+html[data-theme="material"] .seg,
+html[data-theme="material"] .theme-seg {
+  gap: 6px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  overflow: visible;
+}
+
+html[data-theme="material"] .seg button,
+html[data-theme="material"] .theme-seg button {
+  border: 1px solid var(--outline);
+  border-left: 1px solid var(--outline);
+  border-radius: 999px;
+  background: transparent;
+  min-height: 36px;
+  padding: 0 14px;
+  color: var(--on-surface);
+  font-weight: 500;
+}
+
+html[data-theme="material"] .seg button:hover,
+html[data-theme="material"] .theme-seg button:hover {
+  background: color-mix(in srgb, var(--primary) 8%, transparent);
+}
+
+html[data-theme="material"] .seg button.is-active,
+html[data-theme="material"] .theme-seg button.is-active {
+  border-color: transparent;
+  font-weight: 600;
+}
+
+html[data-theme="material"] .seg button.is-active {
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+}
+
+html[data-theme="material"] .theme-seg button.is-active {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+html[data-theme="material"] .seg-ind { display: none; }
