@@ -1306,3 +1306,32 @@ html[data-theme="miuix"] ::selection { background: rgba(52, 130, 255, 0.35); col
 .theme-menu button:hover { background: color-mix(in srgb, var(--primary) 10%, transparent); }
 .theme-menu button.is-active { color: var(--primary); font-weight: 600; }
 .theme-menu button.is-active::after { content: "✓"; font-size: 12px; }
+/* theme-aware export tips (dark/miuix 用 surface，而不是反色白卡片) */
+
+html[data-theme="dark"] .export-tips,
+html[data-theme="miuix"] .export-tips {
+  background: var(--surface-container-high);
+  color: var(--on-surface);
+}
+
+html[data-theme="dark"] .export-tips-head,
+html[data-theme="dark"] .export-tips-list li,
+html[data-theme="miuix"] .export-tips-head,
+html[data-theme="miuix"] .export-tips-list li {
+  color: var(--on-surface);
+}
+
+html[data-theme="dark"] .export-tips-head .icon-btn,
+html[data-theme="miuix"] .export-tips-head .icon-btn { color: var(--on-surface); }
+html[data-theme="dark"] .export-tips-head .icon-btn:hover,
+html[data-theme="miuix"] .export-tips-head .icon-btn:hover { background: color-mix(in srgb, var(--on-surface) 10%, transparent); }
+
+html[data-theme="miuix"] .export-tips code { color: var(--primary); }
+html[data-theme="miuix"] .export-tips .btn { color: var(--primary); }
+html[data-theme="miuix"] .export-tips .btn:hover { background: color-mix(in srgb, var(--primary) 12%, transparent); }
+html[data-theme="miuix"] .export-tips .btn-primary {
+  background: var(--primary);
+  color: #FFFFFF;
+  border-color: transparent;
+}
+html[data-theme="miuix"] .export-tips .btn-primary:hover { background: var(--primary-hover); }

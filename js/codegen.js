@@ -6,7 +6,7 @@
   'use strict';
 
   const PKG = 'com.dudu.watchface.mine';
-  const BUILD = '40';
+  const BUILD = '41';
 
   // 用户在网页里填的应用包名；不合法就退回默认值
   function pkgOf(state) {
@@ -170,7 +170,9 @@
       return L;
     }
 
-    const textSize = Math.max(1, Math.round(w.size * 0.74));
+    // 画布里字号就是设计尺寸（px=dp），Android 端直接用同样的 sp，
+    // 不再乘 0.74 的经验系数（之前会把文字整体缩小约 26%）
+    const textSize = Math.max(1, Math.round(w.size));
     const spacing = (!w.tracking) ? 0 : w.tracking / w.size;
 
     if (w.type === 'arc') {
@@ -566,7 +568,7 @@
       add('');
       add('  · 文件名必须和上面一致；改了名字就同步改 applyFont 调用里的路径。');
       add('  · 没放字体文件时会 catch 住并回退系统字体，不会崩溃。');
-      add('  · XML 里的 textSize 是按默认字体估的，套上自定义字体后可以再微调 1~4sp。');
+      add('  · XML 里的 textSize 现在按设计尺寸 1:1 输出（设计 40px → 40sp）；换成自定义字体后如果字宽不同，可以再微调 1~2sp。');
     } else {
       add('这份设计没有使用上传字体，文字用系统默认字体，不需要放字体文件。');
       add('想用其它字体：在画布上选中文字控件 → 字体 → 上传字体。');
