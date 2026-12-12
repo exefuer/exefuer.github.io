@@ -1877,4 +1877,4 @@ html[data-theme="material"] .theme-seg button.is-active {
   color: var(--on-primary-container);
 }
 
-html[data-theme="material"] .seg-ind { display: none; }
+html[data-theme="material"] .seg-ind { display: none; }.apk-hint a { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; }
