@@ -7,8 +7,8 @@
 <meta name="description" content="在浏览器里像 Figma 一样拖拽设计 Lunch 表盘，导出 PNG 与 Android 工程文件。">
 <meta name="theme-color" content="#FEF7FF">
 <link rel="icon" type="image/png" href="assets/ic_launcher.png">
-<script>try{var __t=localStorage.getItem('lunch-face-theme');if(__t==='dark'||__t==='miuix')document.documentElement.setAttribute('data-theme',__t);}catch(e){}</script>
-<link rel="stylesheet" href="css/style.css?v=43">
+<script>try{var __t=localStorage.getItem('lunch-face-theme')==='miuix'?'miuix':'material';var __m=localStorage.getItem('lunch-face-mode')==='dark'?'dark':'light';document.documentElement.setAttribute('data-theme',__t);document.documentElement.setAttribute('data-mode',__m);}catch(e){}</script>
+<link rel="stylesheet" href="css/style.css?v=44">
 </head>
 <body>
 <div class="app">
@@ -27,10 +27,16 @@
       <a class="btn btn-ghost" href="https://github.com/dudu-cyan/Lunch" target="_blank" rel="noreferrer">源码仓库</a>
       <button class="btn btn-ghost" id="btn-help" type="button" title="使用说明">怎么用</button>
       <div class="theme-seg" id="theme-seg" role="group" aria-label="主题">
-        <button type="button" data-theme-option="light">浅色</button>
-        <button type="button" data-theme-option="dark">深色</button>
+        <button type="button" data-theme-option="material">Material</button>
         <button type="button" data-theme-option="miuix">Miuix</button>
       </div>
+      <button class="daynight" id="btn-mode" type="button" role="switch" aria-checked="false" title="切换白天 / 黑夜">
+        <span class="dn-stars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span class="dn-knob" aria-hidden="true">
+          <svg class="dn-icon dn-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4" fill="currentColor"/><g stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4L17 7M7 17l-1.6 1.6"/></g></svg>
+          <svg class="dn-icon dn-moon" viewBox="0 0 24 24"><path d="M20.2 14.6A8.6 8.6 0 0 1 9.4 3.8a8.6 8.6 0 1 0 10.8 10.8z" fill="currentColor"/></svg>
+        </span>
+      </button>
       <button class="btn btn-ghost" id="btn-apk" type="button">打包 APK</button>
       <button class="btn btn-primary" id="btn-export" type="button">导出工程</button>
     </div>
@@ -290,11 +296,11 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/face.js?v=43"></script>
-<script src="js/codegen.js?v=43"></script>
-<script src="js/community.js?v=43"></script>
-<script src="js/wrapper.js?v=43"></script>
-<script src="js/apk.js?v=43"></script>
-<script src="js/app.js?v=43"></script>
+<script src="js/face.js?v=44"></script>
+<script src="js/codegen.js?v=44"></script>
+<script src="js/community.js?v=44"></script>
+<script src="js/wrapper.js?v=44"></script>
+<script src="js/apk.js?v=44"></script>
+<script src="js/app.js?v=44"></script>
 </body>
 </html>

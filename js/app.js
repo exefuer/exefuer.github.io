@@ -6,7 +6,7 @@
   'use strict';
 
   const STORAGE_KEY = 'lunch-face-studio-v2';
-  const BUILD = '43';
+  const BUILD = '44';
 
   const WIDGETS = {
     time: { label: '时间', preview: '12:00', kind: 'text', size: 86, prefix: 'tv_time', x: 45, y: 116 },
@@ -1981,32 +1981,60 @@
     if (!seen) showWelcome();
   }
 
-  /* ---------- theme ---------- */
+  /* ---------- theme & day/night ---------- */
 
   const THEME_KEY = 'lunch-face-theme';
-  const THEMES = [
-    { id: 'light', label: '浅色', meta: '#FEF7FF' },
-    { id: 'dark', label: '深色', meta: '#141218' },
-    { id: 'miuix', label: 'Miuix', meta: '#161616' }
-  ];
+  const MODE_KEY = 'lunch-face-mode';
+  const THEMES = ['material', 'miuix'];
+  const META_COLORS = {
+    material: { light: '#FEF7FF', dark: '#141218' },
+    miuix: { light: '#FFFFFF', dark: '#161616' }
+  };
 
   function currentTheme() {
     const t = document.documentElement.getAttribute('data-theme');
-    return t === 'dark' || t === 'miuix' ? t : 'light';
+    return t === 'miuix' ? 'miuix' : 'material';
+  }
+
+  function currentMode() {
+    return document.documentElement.getAttribute('data-mode') === 'dark' ? 'dark' : 'light';
+  }
+
+  function syncThemeMeta() {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (!meta) return;
+    const pair = META_COLORS[currentTheme()] || META_COLORS.material;
+    meta.setAttribute('content', pair[currentMode()] || pair.light);
   }
 
   function applyTheme(id, persist) {
-    const theme = THEMES.filter(function (x) { return x.id === id; })[0] || THEMES[0];
-    if (theme.id === 'light') document.documentElement.removeAttribute('data-theme');
-    else document.documentElement.setAttribute('data-theme', theme.id);
+    const theme = id === 'miuix' ? 'miuix' : 'material';
+    document.documentElement.setAttribute('data-theme', theme);
     document.querySelectorAll('[data-theme-option]').forEach(function (b) {
-      b.classList.toggle('is-active', b.getAttribute('data-theme-option') === theme.id);
+      b.classList.toggle('is-active', b.getAttribute('data-theme-option') === theme);
     });
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', theme.meta);
+    syncThemeMeta();
     if (persist) {
-      try { localStorage.setItem(THEME_KEY, theme.id); } catch (err) { /* ignore */ }
+      try { localStorage.setItem(THEME_KEY, theme); } catch (err) { /* ignore */ }
     }
+  }
+
+  function applyMode(mode, persist) {
+    const m = mode === 'dark' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-mode', m);
+    const btn = document.getElementById('btn-mode');
+    if (btn) {
+      btn.setAttribute('aria-checked', m === 'dark' ? 'true' : 'false');
+      btn.classList.toggle('is-dark', m === 'dark');
+    }
+    syncThemeMeta();
+    if (persist) {
+      try { localStorage.setItem(MODE_KEY, m); } catch (err) { /* ignore */ }
+    }
+  }
+
+  function toggleMode() {
+    applyMode(currentMode() === 'dark' ? 'light' : 'dark', true);
   }
 
   /* ---------- init ---------- */
@@ -2043,7 +2071,10 @@
         applyTheme(b.getAttribute('data-theme-option'), true);
       });
     });
+    const modeBtn = document.getElementById('btn-mode');
+    if (modeBtn) modeBtn.addEventListener('click', toggleMode);
     applyTheme(currentTheme(), false);
+    applyMode(currentMode(), false);
 
     const apkBtn = document.getElementById('btn-apk');
     if (apkBtn) apkBtn.addEventListener('click', openApkModal);

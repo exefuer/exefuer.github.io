@@ -6,7 +6,7 @@
   'use strict';
 
   const PKG = 'com.dudu.watchface.mine';
-  const BUILD = '43';
+  const BUILD = '44';
 
   // 用户在网页里填的应用包名；不合法就退回默认值
   function pkgOf(state) {

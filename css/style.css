@@ -1,5 +1,5 @@
 /* ============================================================
-   Lunch 表盘工坊 — Material Design 3 (baseline light)
+   Lunch 琛ㄧ洏宸ュ潑 鈥?Material Design 3 (baseline light)
    ============================================================ */
 
 :root {
@@ -261,7 +261,7 @@ button { cursor: pointer; }
     background 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 
-/* 选中态的勾 */
+/* 閫変腑鎬佺殑鍕?*/
 .switch-knob::after {
   content: "";
   width: 4px;
@@ -834,7 +834,7 @@ body.focus .watch { width: min(78vh, 620px); }
 }
 @keyframes rise { from { opacity: 0; transform: translateY(8px) scale(0.99); } }
 
-/* 导出时自动弹出的提示卡 */
+/* 瀵煎嚭鏃惰嚜鍔ㄥ脊鍑虹殑鎻愮ず鍗?*/
 .export-tips {
   position: absolute;
   top: 52px;
@@ -1099,12 +1099,13 @@ body.focus .watch { width: min(78vh, 620px); }
 }
 
 /* ============================================================
-   Themes — 浅色（默认 M3）/ 深色（M3）/ Miuix（HyperOS）
+   Theme × Mode:  Material / Miuix  ×  白天 / 黑夜
+   html[data-theme="material"|"miuix"][data-mode="light"|"dark"]
    ============================================================ */
 
-/* ---------- M3 dark ---------- */
+/* ---------- Material dark ---------- */
 
-html[data-theme="dark"] {
+html[data-theme="material"][data-mode="dark"] {
   --primary: #d0bcff;
   --on-primary: #381e72;
   --primary-container: #4f378b;
@@ -1144,9 +1145,59 @@ html[data-theme="dark"] {
   --stage-glow: rgba(208, 188, 255, 0.10);
 }
 
-/* ---------- Miuix (HyperOS, dark-first) ---------- */
+/* ---------- Miuix light ---------- */
 
-html[data-theme="miuix"] {
+html[data-theme="miuix"][data-mode="light"] {
+  --primary: #3482FF;
+  --on-primary: #FFFFFF;
+  --primary-container: #EAF2FF;
+  --on-primary-container: #3482FF;
+
+  --secondary: #E6E6E6;
+  --on-secondary: #000000;
+  --secondary-container: #F0F0F0;
+  --on-secondary-container: #A9A9A9;
+
+  --tertiary: #3482FF;
+  --tertiary-container: #EAF2FF;
+  --on-tertiary-container: #3482FF;
+
+  --surface: #FFFFFF;
+  --surface-dim: #F2F2F2;
+  --surface-container-lowest: #FFFFFF;
+  --surface-container-low: #F7F7F7;
+  --surface-container: #F7F7F7;
+  --surface-container-high: #E8E8E8;
+  --surface-container-highest: #E8E8E8;
+  --on-surface: #000000;
+  --on-surface-variant: rgba(0, 0, 0, 0.6);
+
+  --outline: #D9D9D9;
+  --outline-variant: #E0E0E0;
+
+  --inverse-surface: #000000;
+  --inverse-on-surface: #FFFFFF;
+
+  --error: #E94634;
+  --error-container: #FDF6F4;
+  --on-error-container: #410002;
+
+  --shape-xs: 8px;
+  --shape-sm: 12px;
+  --shape-md: 16px;
+  --shape-lg: 20px;
+  --shape-xl: 28px;
+
+  --font: "MiSans", "Mi Sans", -apple-system, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+
+  --primary-hover: #5D9BFF;
+  --primary-active: #277AF7;
+  --stage-glow: rgba(52, 130, 255, 0.08);
+}
+
+/* ---------- Miuix dark ---------- */
+
+html[data-theme="miuix"][data-mode="dark"] {
   --primary: #3482FF;
   --on-primary: #ffffff;
   --primary-container: #1B3459;
@@ -1197,28 +1248,30 @@ html[data-theme="miuix"] {
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-html[data-theme="miuix"] body { background: #161616; }
+/* ---------- Miuix components (白天 / 黑夜共用) ---------- */
+
+html[data-theme="miuix"] body { background: var(--surface); }
 
 html[data-theme="miuix"] .topbar {
-  background: rgba(12, 12, 12, 0.72);
-  border-bottom-color: #2A2A2A;
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  border-bottom-color: var(--outline-variant);
   backdrop-filter: blur(18px) saturate(150%);
   -webkit-backdrop-filter: blur(18px) saturate(150%);
 }
 
 html[data-theme="miuix"] .panel {
-  background: rgba(22, 22, 22, 0.72);
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
 }
 
-html[data-theme="miuix"] .panel-left { border-right-color: #2A2A2A; }
-html[data-theme="miuix"] .panel-right { border-left-color: #2A2A2A; }
+html[data-theme="miuix"] .panel-left { border-right-color: var(--outline-variant); }
+html[data-theme="miuix"] .panel-right { border-left-color: var(--outline-variant); }
 
 html[data-theme="miuix"] .stage {
   background:
     radial-gradient(760px 560px at 50% 38%, var(--stage-glow) 0%, transparent 72%),
-    #0E0E0E;
+    var(--surface-dim);
 }
 
 html[data-theme="miuix"] .btn { border-radius: 14px; transition: background 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out), border-color 0.2s var(--ease-out), transform 0.2s var(--spring); }
@@ -1236,74 +1289,41 @@ html[data-theme="miuix"] .btn-primary:hover {
 html[data-theme="miuix"] .btn-primary:active { background: linear-gradient(180deg, #277AF7 0%, #1F6BE0 100%); }
 
 html[data-theme="miuix"] .palette-item { border-radius: 16px; transition: background 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out), transform 0.2s var(--spring); }
-html[data-theme="miuix"] .palette-item:hover { box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); }
+html[data-theme="miuix"] .palette-item:hover { box-shadow: 0 2px 10px color-mix(in srgb, #000 30%, transparent); }
 html[data-theme="miuix"] .palette-item:active { transform: scale(0.97); }
 
 html[data-theme="miuix"] .modal-card,
 html[data-theme="miuix"] .welcome-card,
 html[data-theme="miuix"] .apk-card {
   border-radius: 22px;
-  background: #1C1C1C;
+  background: var(--surface-container);
 }
 
-html[data-theme="miuix"] .switch-track { background: #3A3A3A; }
+html[data-theme="miuix"] .btn-mini.is-active {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  border-color: transparent;
+}
+
+html[data-theme="miuix"] .switch-track { background: var(--outline-variant); }
 html[data-theme="miuix"] .switch-knob { transition-timing-function: var(--spring); }
 html[data-theme="miuix"] .switch-row input:checked + .switch-track { background: var(--primary); }
 
 html[data-theme="miuix"] .live-chip {
-  background: rgba(28, 28, 28, 0.78);
-  border-color: #343434;
+  background: color-mix(in srgb, var(--surface-container) 78%, transparent);
+  border-color: var(--outline-variant);
   backdrop-filter: blur(12px);
 }
-
-/* Miuix Tabs（胶囊 variant）：容器 #242424，选中段实心 #277AF7 + 白字 + 蓝色光晕 */
-html[data-theme="miuix"] .seg,
-html[data-theme="miuix"] .theme-seg {
-  background: #242424;
-  border: 0;
-  border-radius: 999px;
-  padding: 3px;
-  gap: 2px;
-  overflow: visible;
-}
-
-html[data-theme="miuix"] .seg button,
-html[data-theme="miuix"] .theme-seg button {
-  min-height: 32px;
-  border: 0;
-  border-left: 0;
-  border-radius: 999px;
-  padding: 0 14px;
-  font-size: 13px;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.4);
-  transition: background 0.15s var(--ease-out), color 0.15s var(--ease-out), box-shadow 0.2s var(--ease-out);
-}
-
-html[data-theme="miuix"] .seg button:hover,
-html[data-theme="miuix"] .theme-seg button:hover {
-  background: transparent;
-  color: #F2F2F2;
-}
-
-html[data-theme="miuix"] .seg button.is-active,
-html[data-theme="miuix"] .theme-seg button.is-active {
-  background: var(--primary);
-  color: #FFFFFF;
-  font-weight: 600;
-  box-shadow: 0 2px 8px rgba(76, 139, 245, 0.25);
-}
-
 
 html[data-theme="miuix"] .field-val,
 html[data-theme="miuix"] .font-hint,
 html[data-theme="miuix"] .insp-hint {
-  color: #A9A9A9;
+  color: var(--on-surface-variant);
 }
 
-html[data-theme="miuix"] ::selection { background: rgba(52, 130, 255, 0.35); color: #FFFFFF; }
+html[data-theme="miuix"] ::selection { background: color-mix(in srgb, var(--primary) 30%, transparent); color: var(--on-surface); }
 
-/* ---------- theme segmented control ---------- */
+/* ---------- 分段控件：Miuix 用真正的 mx-tabs-pill ---------- */
 
 .theme-seg {
   display: inline-flex;
@@ -1336,40 +1356,145 @@ html[data-theme="miuix"] ::selection { background: rgba(52, 130, 255, 0.35); col
   font-weight: 600;
 }
 
-html[data-theme="dark"] .theme-seg button.is-active {
-  background: var(--primary-container);
-  color: var(--on-primary-container);
+html[data-theme="miuix"] .seg,
+html[data-theme="miuix"] .theme-seg {
+  background: var(--surface-container-high);
+  border: 0;
+  border-radius: 999px;
+  padding: 3px;
+  gap: 2px;
+  overflow: visible;
 }
+
+html[data-theme="miuix"] .seg button,
+html[data-theme="miuix"] .theme-seg button {
+  height: 32px;
+  min-height: 32px;
+  border: 0;
+  border-left: 0;
+  border-radius: 999px;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: color-mix(in srgb, var(--on-surface) 45%, transparent);
+  background: transparent;
+  transition: background 0.15s var(--ease-out), color 0.15s var(--ease-out), box-shadow 0.2s var(--ease-out);
+}
+
+html[data-theme="miuix"] .seg button:hover,
+html[data-theme="miuix"] .theme-seg button:hover {
+  background: transparent;
+  color: var(--on-surface);
+}
+
+html[data-theme="miuix"] .seg button.is-active,
+html[data-theme="miuix"] .theme-seg button.is-active {
+  background: var(--primary);
+  color: #FFFFFF;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(76, 139, 245, 0.25);
+}
+
+/* ---------- 白天 / 黑夜 切换按钮 ---------- */
+
+.daynight {
+  position: relative;
+  flex: 0 0 auto;
+  width: 64px;
+  height: 34px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--outline-variant);
+  background: #DCEBFF;
+  overflow: hidden;
+  transition: background 0.35s ease, border-color 0.35s ease;
+}
+
+.daynight:hover { border-color: var(--outline); }
+
+.daynight .dn-knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(180deg, #FFD976 0%, #FFC23D 100%);
+  color: #8A5A00;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.35s ease, color 0.35s ease;
+}
+
+.daynight .dn-icon {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  transition: opacity 0.25s ease, transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.daynight .dn-moon { opacity: 0; transform: rotate(-40deg) scale(0.6); }
+
+.daynight .dn-stars {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.daynight .dn-stars i {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: #CFE0FF;
+}
+
+.daynight .dn-stars i:nth-child(1) { left: 10px; top: 9px; }
+.daynight .dn-stars i:nth-child(2) { left: 18px; top: 20px; width: 3px; height: 3px; }
+.daynight .dn-stars i:nth-child(3) { left: 8px; top: 25px; }
+.daynight .dn-stars i:nth-child(4) { left: 22px; top: 7px; width: 3px; height: 3px; }
+
+html[data-mode="dark"] .daynight {
+  background: #1B2233;
+  border-color: #2E3646;
+}
+
+html[data-mode="dark"] .daynight .dn-knob {
+  transform: translateX(30px);
+  background: linear-gradient(180deg, #3A4761 0%, #2B3547 100%);
+  color: #CFE0FF;
+}
+
+html[data-mode="dark"] .daynight .dn-sun { opacity: 0; transform: rotate(40deg) scale(0.6); }
+html[data-mode="dark"] .daynight .dn-moon { opacity: 1; transform: none; }
+html[data-mode="dark"] .daynight .dn-stars { opacity: 1; }
 
 /* 顶栏有 backdrop-filter 时会生成层叠上下文，抬高层级避免浮层被主区域盖住 */
 .topbar { position: relative; z-index: 40; }
 
-/* theme-aware export tips (dark/miuix 用 surface，而不是反色白卡片) */
+/* ---------- 深色模式下导出提示卡用 surface，而不是反色白卡片 ---------- */
 
-html[data-theme="dark"] .export-tips,
-html[data-theme="miuix"] .export-tips {
+html[data-mode="dark"] .export-tips {
   background: var(--surface-container-high);
   color: var(--on-surface);
 }
 
-html[data-theme="dark"] .export-tips-head,
-html[data-theme="dark"] .export-tips-list li,
-html[data-theme="miuix"] .export-tips-head,
-html[data-theme="miuix"] .export-tips-list li {
+html[data-mode="dark"] .export-tips-head,
+html[data-mode="dark"] .export-tips-list li {
   color: var(--on-surface);
 }
 
-html[data-theme="dark"] .export-tips-head .icon-btn,
-html[data-theme="miuix"] .export-tips-head .icon-btn { color: var(--on-surface); }
-html[data-theme="dark"] .export-tips-head .icon-btn:hover,
-html[data-theme="miuix"] .export-tips-head .icon-btn:hover { background: color-mix(in srgb, var(--on-surface) 10%, transparent); }
+html[data-mode="dark"] .export-tips-head .icon-btn { color: var(--on-surface); }
+html[data-mode="dark"] .export-tips-head .icon-btn:hover { background: color-mix(in srgb, var(--on-surface) 10%, transparent); }
 
-html[data-theme="miuix"] .export-tips code { color: var(--primary); }
-html[data-theme="miuix"] .export-tips .btn { color: var(--primary); }
-html[data-theme="miuix"] .export-tips .btn:hover { background: color-mix(in srgb, var(--primary) 12%, transparent); }
-html[data-theme="miuix"] .export-tips .btn-primary {
+html[data-mode="dark"] .export-tips code { color: var(--primary); }
+html[data-mode="dark"] .export-tips .btn { color: var(--primary); }
+html[data-mode="dark"] .export-tips .btn:hover { background: color-mix(in srgb, var(--primary) 12%, transparent); }
+html[data-mode="dark"] .export-tips .btn-primary {
   background: var(--primary);
   color: #FFFFFF;
   border-color: transparent;
 }
-html[data-theme="miuix"] .export-tips .btn-primary:hover { background: var(--primary-hover); }
+html[data-mode="dark"] .export-tips .btn-primary:hover { background: var(--primary-hover); }
