@@ -1,0 +1,363 @@
+/*
+ * Day-night toggle button
+ * Adapted from Xiumuzaidiao/Day-night-toggle-button (白天黑夜切换按钮 4.0)
+ * https://github.com/Xiumuzaidiao/Day-night-toggle-button
+ * Copyright (c) 2024 Xiumuzaidiao — ISC License (see LICENSE.txt alongside this project).
+ * Changes: scoped class names, embedded in the header, CSS-only sizing, switch button semantics.
+ */
+
+.theme-toggle {
+  --dn-scale: 0.62;
+  --dn-w: 111.6px;
+  --dn-h: 43.4px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* Transparent vertical padding makes the switch a comfortable 44px+ target
+     on phones without changing the reference artwork's proportions. */
+  padding: 4px 0;
+  border: 0;
+  border-radius: var(--shape-full);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  line-height: 0;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.theme-toggle:focus-visible {
+  outline: 3px solid var(--md-primary);
+  outline-offset: 4px;
+}
+
+.dn-viewport {
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--dn-w);
+  height: var(--dn-h);
+}
+
+.dn-widget {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 180em;
+  height: 70em;
+  font-size: 1px;
+  line-height: 1;
+  transform: scale(var(--dn-scale));
+  transform-origin: top left;
+  transition: filter var(--dur-medium) var(--ease-standard);
+}
+
+.dn-components {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 180em;
+  height: 70em;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 100em;
+  background-color: rgba(70, 133, 192, 1);
+  box-shadow: inset 0 0 5em 3em rgba(0, 0, 0, 0.5);
+  transition: 0.7s;
+  transition-timing-function: cubic-bezier(0, 0.5, 1, 1);
+  cursor: pointer;
+}
+
+.dn-main-button {
+  display: block;
+  margin: 7.5em 0 0 7.5em;
+  width: 55em;
+  height: 55em;
+  border-radius: 50%;
+  background-color: rgba(255, 195, 35, 1);
+  box-shadow: 3em 3em 5em rgba(0, 0, 0, 0.5), inset -3em -5em 3em -3em rgba(0, 0, 0, 0.5), inset 4em 5em 2em -2em rgba(255, 230, 80, 1);
+  transition: 1s;
+  transition-timing-function: cubic-bezier(0.56, 1.35, 0.52, 1);
+}
+
+.dn-moon {
+  position: absolute;
+  border-radius: 50%;
+  background-color: rgba(150, 160, 180, 1);
+  box-shadow: inset 0 0 1em 1em rgba(0, 0, 0, 0.3);
+  opacity: 0;
+  transition: 0.5s;
+}
+
+.dn-moon:nth-child(1) {
+  top: 7.5em;
+  left: 25em;
+  width: 12.5em;
+  height: 12.5em;
+}
+
+.dn-moon:nth-child(2) {
+  top: 20em;
+  left: 7.5em;
+  width: 20em;
+  height: 20em;
+}
+
+.dn-moon:nth-child(3) {
+  top: 32.5em;
+  left: 32.5em;
+  width: 12.5em;
+  height: 12.5em;
+}
+
+.dn-daytime-background {
+  position: absolute;
+  border-radius: 50%;
+  transition: 1s;
+  transition-timing-function: cubic-bezier(0.56, 1.35, 0.52, 1);
+}
+
+.dn-daytime-background:nth-child(2) {
+  top: -20em;
+  left: -20em;
+  width: 110em;
+  height: 110em;
+  z-index: -2;
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
+.dn-daytime-background:nth-child(3) {
+  top: -32.5em;
+  left: -17.5em;
+  width: 135em;
+  height: 135em;
+  z-index: -3;
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.dn-daytime-background:nth-child(4) {
+  top: -45em;
+  left: -15em;
+  width: 160em;
+  height: 160em;
+  z-index: -4;
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+.dn-cloud,
+.dn-cloud-light {
+  transition: 1s;
+  transition-timing-function: cubic-bezier(0.56, 1.35, 0.52, 1);
+  transform: translateY(10em);
+}
+
+.dn-cloud {
+  display: block;
+  z-index: -2;
+}
+
+.dn-cloud-light {
+  position: absolute;
+  right: 0;
+  bottom: 25em;
+  display: block;
+  opacity: 0.5;
+  z-index: -3;
+}
+
+.dn-cloud-son {
+  position: absolute;
+  border-radius: 50%;
+  background-color: #fff;
+  z-index: -1;
+  transition: transform 6s, right 1s, bottom 1s;
+}
+
+.dn-cloud-son:nth-child(6n + 1) {
+  right: -20em;
+  bottom: 10em;
+  width: 50em;
+  height: 50em;
+}
+
+.dn-cloud-son:nth-child(6n + 2) {
+  right: -10em;
+  bottom: -25em;
+  width: 60em;
+  height: 60em;
+}
+
+.dn-cloud-son:nth-child(6n + 3) {
+  right: 20em;
+  bottom: -40em;
+  width: 60em;
+  height: 60em;
+}
+
+.dn-cloud-son:nth-child(6n + 4) {
+  right: 50em;
+  bottom: -35em;
+  width: 60em;
+  height: 60em;
+}
+
+.dn-cloud-son:nth-child(6n + 5) {
+  right: 75em;
+  bottom: -60em;
+  width: 75em;
+  height: 75em;
+}
+
+.dn-cloud-son:nth-child(6n + 6) {
+  right: 110em;
+  bottom: -50em;
+  width: 60em;
+  height: 60em;
+}
+
+.dn-stars {
+  display: block;
+  z-index: -2;
+  opacity: 0;
+  transform: translateY(-125em);
+  transition: 1s;
+  transition-timing-function: cubic-bezier(0.56, 1.35, 0.52, 1);
+}
+
+.dn-big {
+  --size: 7.5em;
+}
+
+.dn-medium {
+  --size: 5em;
+}
+
+.dn-small {
+  --size: 3em;
+}
+
+.dn-star {
+  position: absolute;
+  width: calc(2 * var(--size));
+  height: calc(2 * var(--size));
+  transform: scale(1);
+  transition: 1s;
+  transition-timing-function: cubic-bezier(0.56, 1.35, 0.52, 1);
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+  animation-timing-function: linear;
+}
+
+.dn-star:nth-child(1) {
+  top: 11em;
+  left: 39em;
+  animation-name: dn-star;
+  animation-duration: 3.5s;
+}
+
+.dn-star:nth-child(2) {
+  top: 39em;
+  left: 91em;
+  animation-name: dn-star;
+  animation-duration: 4.1s;
+}
+
+.dn-star:nth-child(3) {
+  top: 26em;
+  left: 19em;
+  animation-name: dn-star;
+  animation-duration: 4.9s;
+}
+
+.dn-star:nth-child(4) {
+  top: 37em;
+  left: 66em;
+  animation-name: dn-star;
+  animation-duration: 5.3s;
+}
+
+.dn-star:nth-child(5) {
+  top: 21em;
+  left: 75em;
+  animation-name: dn-star;
+  animation-duration: 3s;
+}
+
+.dn-star:nth-child(6) {
+  top: 51em;
+  left: 38em;
+  animation-name: dn-star;
+  animation-duration: 2.2s;
+}
+
+.dn-star-son {
+  float: left;
+  width: var(--size);
+  height: var(--size);
+}
+
+.dn-star-son:nth-child(1) {
+  --pos: left 0;
+}
+
+.dn-star-son:nth-child(2) {
+  --pos: right 0;
+}
+
+.dn-star-son:nth-child(3) {
+  --pos: 0 bottom;
+}
+
+.dn-star-son:nth-child(4) {
+  --pos: right bottom;
+}
+
+.dn-star-son {
+  background-image: radial-gradient(circle var(--size) at var(--pos), transparent var(--size), #fff);
+}
+
+.dn-twinkle {
+  transform: scale(0);
+}
+
+@keyframes dn-star {
+  0%,
+  20% {
+    transform: scale(0);
+  }
+
+  20%,
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* The first state must be painted without animating from the daytime defaults. */
+.dn-widget.dn-no-transition *,
+.dn-widget.dn-no-transition *::before,
+.dn-widget.dn-no-transition *::after {
+  transition: none !important;
+  animation: none !important;
+}
+
+.theme-toggle:hover .dn-widget {
+  filter: brightness(1.04) saturate(1.03);
+}
+
+@media (max-width: 600px) {
+  .theme-toggle {
+    --dn-scale: 0.54;
+    --dn-w: 97.2px;
+    --dn-h: 37.8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dn-widget *,
+  .dn-widget *::before,
+  .dn-widget *::after {
+    transition-duration: 0.01ms !important;
+    animation: none !important;
+  }
+}

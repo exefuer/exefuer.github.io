@@ -1,0 +1,25 @@
+{
+  "name": "exefuer · 小屏工坊",
+  "short_name": "exefuer",
+  "description": "exefuer 的项目入口：Lunch 表盘工坊、腕启 WristLauncher、腕上小纸条 CE 与 TENG 计算器。",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FAF8F4",
+  "theme_color": "#2949BE",
+  "icons": [
+    {
+      "src": "assets/images/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/images/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
