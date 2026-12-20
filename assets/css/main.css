@@ -1126,6 +1126,32 @@ button {
   letter-spacing: 0.003em;
 }
 
+.project__credit {
+  color: var(--ex-on-surface-variant);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.6;
+}
+
+.project__credit-link {
+  position: relative;
+  z-index: 2;
+  display: inline-block;
+  color: var(--ex-primary);
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+  border-radius: 4px;
+  transition: color var(--dur-short) var(--ease-standard);
+}
+
+.project__credit-link:hover {
+  color: var(--ex-on-surface);
+}
+
 .project__desc {
   max-width: 60ch;
   color: var(--ex-on-surface-variant);

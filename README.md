@@ -15,7 +15,7 @@
 | **Lunch 表盘工坊** | 在浏览器里拖拽设计 Lunch 表盘，并导出 PNG 或 Android 工程。 | [在线体验](https://exefuer.github.io/Lunch-WatchFace-Maker/) · [GitHub](https://github.com/exefuer/Lunch-WatchFace-Maker) |
 | **腕启 WristLauncher** | 面向小米手表 5 等 Wear OS 设备的启动器，包含表盘、应用列表、控制中心与第三方小组件。 | [GitHub](https://github.com/exefuer/WristLauncher) · [下载 v2.0](https://github.com/exefuer/WristLauncher/releases/tag/2.0) |
 | **腕上小纸条 CE** | 支持 TXT 与 EPUB 的 Wear OS 本地电子书阅读器。 | [GitHub](https://github.com/exefuer/WristBookReader-CE) · [下载 APK](https://github.com/exefuer/WristBookReader-CE/releases/tag/KitKat) |
-| **TENG 计算器** | 把科学计算、函数绘图、方程求解与化学工具装进 Wear OS 圆屏。 | [GitHub](https://github.com/exefuer/TENG-Calculator) |
+| **TENG 计算器** | 把科学计算、函数绘图、方程求解与化学工具装进 Wear OS 圆屏。原作者：[lliiaannggyu](https://github.com/lliiaannggyu)。 | [GitHub](https://github.com/exefuer/TENG-Calculator) |
 
 ## 页面特性
 
