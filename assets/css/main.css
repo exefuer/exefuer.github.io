@@ -318,10 +318,6 @@ button {
   animation: pulse 2.4s ease-out infinite;
 }
 
-.hero__sep {
-  opacity: 0.8;
-}
-
 .hero__title {
   margin-bottom: 26px;
   color: var(--ex-on-surface);
@@ -556,30 +552,6 @@ button {
   border: 1px solid rgba(255, 255, 255, 0.19);
   border-radius: 50%;
   pointer-events: none;
-}
-
-.hero-watch__crown {
-  position: absolute;
-  top: 24%;
-  right: -9px;
-  z-index: 0;
-  width: 14px;
-  height: 55px;
-  border-radius: 7px;
-  background: linear-gradient(90deg, #777b8e, #c5c8d6 34%, #555969 74%, #2d303c);
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.5);
-}
-
-.hero-watch__button {
-  position: absolute;
-  top: 57%;
-  right: -5px;
-  z-index: 0;
-  width: 8px;
-  height: 31px;
-  border-radius: 4px;
-  background: #646878;
-  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.25);
 }
 
 .hero-watch__screen {
@@ -1396,18 +1368,6 @@ button {
 
 .project:hover .launcher-watch--peek {
   transform: rotate(-9deg) translateY(-5px);
-}
-
-.launcher-watch__crown {
-  position: absolute;
-  top: 29%;
-  right: -5px;
-  z-index: -1;
-  width: 8px;
-  height: 42px;
-  border-radius: 5px;
-  background: linear-gradient(90deg, #7b84a2, #343c56);
-  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.35);
 }
 
 /* --------------------------------------------------------------------------
