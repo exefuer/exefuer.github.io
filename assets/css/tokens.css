@@ -71,10 +71,6 @@
   --ex-surface-container: var(--mx-s2);
   --ex-surface-container-high: var(--mx-s3);
   --ex-surface-container-highest: var(--mx-s4);
-  --ex-inverse-card: rgba(255, 255, 255, 0.075);
-  --ex-inverse-chip: rgba(255, 255, 255, 0.085);
-  --ex-inverse-border: rgba(255, 255, 255, 0.17);
-  --ex-inverse-hover: rgba(255, 255, 255, 0.12);
   --ex-scrim: #000000;
   --shadow-1: var(--mx-sh1);
   --shadow-2: var(--mx-sh2);
@@ -108,10 +104,11 @@
   --ex-tertiary: #9b5a00;
   --ex-tertiary-container: #fff0d6;
   --ex-on-tertiary-container: #5f3c00;
-  --ex-inverse-surface: #000000;
-  --ex-inverse-on-surface: #ffffff;
-  --ex-inverse-primary: #8cb9ff;
-  --ex-on-inverse-primary: #08245c;
+  --ex-about-bg: #000000;
+  --ex-about-fg: #ffffff;
+  --ex-about-accent: #8cb9ff;
+  --ex-about-card-bg: rgba(255, 255, 255, 0.075);
+  --ex-about-card-border: rgba(255, 255, 255, 0.17);
   --ex-kicker-fg: #1a56b8;
   --header-bg: rgba(247, 247, 247, 0.78);
   --header-border: var(--mx-divider);
@@ -192,15 +189,12 @@
   --ex-tertiary: #ffc46b;
   --ex-tertiary-container: #4a3400;
   --ex-on-tertiary-container: #ffdca0;
-  --ex-inverse-surface: #f2f2f2;
-  --ex-inverse-on-surface: #161616;
-  --ex-inverse-primary: #1d5dcc;
-  --ex-on-inverse-primary: #ffffff;
+  --ex-about-bg: #0c0c0c;
+  --ex-about-fg: #f2f2f2;
+  --ex-about-accent: #76acff;
+  --ex-about-card-bg: #1c1c1c;
+  --ex-about-card-border: #343434;
   --ex-kicker-fg: var(--mx-primary);
-  --ex-inverse-card: rgba(17, 19, 24, 0.06);
-  --ex-inverse-chip: rgba(17, 19, 24, 0.065);
-  --ex-inverse-border: rgba(17, 19, 24, 0.15);
-  --ex-inverse-hover: rgba(17, 19, 24, 0.1);
   --header-bg: rgba(0, 0, 0, 0.62);
   --header-border: var(--mx-divider);
 
