@@ -41,7 +41,7 @@ python -m http.server 8765
 
 ## 部署
 
-站点发布在 GitHub Pages：`main` 分支根目录。`.nojekyll` 用于跳过 Jekyll 处理；`site.webmanifest`、Open Graph 图和 180 / 192 / 512 图标都已包含在仓库中。
+站点发布在 GitHub Pages：`.github/workflows/pages.yml` 会在每次推送到 `main` 时上传仓库根目录的静态文件并部署；也可以在 Actions 页面手动触发（`workflow_dispatch`）。`.nojekyll` 用于跳过 Jekyll 处理；`site.webmanifest`、Open Graph 图和 180 / 192 / 512 图标都已包含在仓库中。
 
 ```powershell
 git add .
@@ -56,6 +56,7 @@ git push origin main
 ├── index.html                     # 单页入口
 ├── site.webmanifest               # Web App Manifest
 ├── .nojekyll                      # GitHub Pages 静态发布标记
+├── .github/workflows/pages.yml    # 推送到 main 后自动部署 Pages
 ├── THIRD_PARTY_NOTICES.md         # 第三方许可说明
 └── assets
     ├── css
