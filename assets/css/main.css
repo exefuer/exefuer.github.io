@@ -1640,12 +1640,13 @@ button {
 .about-panel {
   position: relative;
   isolation: isolate;
-  display: grid;
-  grid-template-columns: minmax(0, 1.12fr) minmax(300px, 0.88fr);
-  align-items: center;
-  gap: clamp(32px, 5vw, 72px);
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  max-width: 560px;
+  margin-inline: auto;
   overflow: hidden;
-  padding: clamp(30px, 5vw, 64px);
+  padding: clamp(22px, 4vw, 30px);
   border-radius: var(--shape-4xl);
   background: var(--ex-inverse-surface);
   color: var(--ex-inverse-on-surface);
@@ -1675,63 +1676,10 @@ button {
   opacity: 0.13;
 }
 
-.eyebrow--inverse {
-  color: var(--ex-inverse-primary);
-}
-
-.about__copy h2 {
-  margin-bottom: 22px;
-  font-family: var(--font-body);
-  font-size: clamp(2.05rem, 3.8vw, 3.5rem);
-  font-weight: 700;
-  line-height: 1.18;
-  letter-spacing: -0.04em;
-}
-
-.about__copy > p:not(.eyebrow) {
-  max-width: 38em;
-  color: var(--ex-inverse-on-surface);
-  font-size: 15px;
-  line-height: 1.88;
-  opacity: 0.82;
-  text-wrap: pretty;
-}
-
-.about__copy > p + p {
-  margin-top: 12px;
-}
-
-.about__points {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 26px;
-}
-
-.about__points li {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 9px 13px;
-  border: 1px solid var(--ex-inverse-border);
-  border-radius: var(--shape-full);
-  background: var(--ex-inverse-chip);
-  color: var(--ex-inverse-on-surface);
-  font-size: 12.5px;
-  font-weight: 500;
-  line-height: 1;
-  white-space: nowrap;
-}
-
-.about__points .icon {
-  width: 16px;
-  height: 16px;
-  color: var(--ex-inverse-primary);
-  stroke-width: 2.2;
-}
-
 .about-card {
   display: flex;
+  width: 100%;
+  max-width: 500px;
   flex-direction: column;
   gap: 20px;
   padding: clamp(22px, 2.6vw, 30px);
@@ -2127,14 +2075,6 @@ button {
     margin-left: 8px;
   }
 
-  .about-panel {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 32px;
-  }
-
-  .about-card {
-    max-width: 500px;
-  }
 }
 
 @media (max-width: 840px) {
@@ -2317,34 +2257,6 @@ button {
     line-height: 1.75;
   }
 
-  .about-panel {
-    padding: 30px 24px;
-    border-radius: var(--shape-3xl);
-  }
-
-  .about__copy h2 {
-    margin-bottom: 18px;
-  }
-
-  .about__copy > p:not(.eyebrow) {
-    font-size: 14.5px;
-    line-height: 1.82;
-  }
-
-  .about__points {
-    margin-top: 21px;
-    gap: 8px;
-  }
-
-  .about__points li {
-    font-size: 12px;
-    padding: 8px 11px;
-  }
-
-  .about-card {
-    padding: 22px;
-  }
-
   .footer__inner {
     grid-template-columns: minmax(0, 1fr);
     gap: 10px;
@@ -2408,16 +2320,13 @@ button {
   .about-card__avatar {
     width: 54px;
     height: 54px;
-    border-radius: 16px;
+    border-radius: 50%;
   }
 
   .about-card__name {
     font-size: 19px;
   }
 
-  .preview-note {
-    display: none;
-  }
 }
 
 @media (max-width: 360px) {
