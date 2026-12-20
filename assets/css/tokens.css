@@ -16,31 +16,38 @@
   font-display: swap;
 }
 
+/*
+ * Page-level tokens layered on Miuix Console (assets/vendor/miuix-console).
+ * Miuix's own CSS variables (--mx-*) are loaded first; the small override blocks
+ * below keep the HyperOS blue family while tuning primary contrast for AA text.
+ */
 :root {
-  /* Material 3 type families */
   --font-display: "Roboto Flex", "Noto Sans SC", "Microsoft YaHei UI", "PingFang SC", sans-serif;
   --font-body: "Noto Sans SC", "Microsoft YaHei UI", "PingFang SC", "Hiragino Sans GB", sans-serif;
   --font-mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
   --font-serif: "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
 
-  /* Material 3 shape scale */
-  --shape-xs: 4px;
-  --shape-sm: 8px;
-  --shape-md: 12px;
-  --shape-lg: 16px;
-  --shape-xl: 24px;
-  --shape-2xl: 28px;
-  --shape-3xl: 36px;
-  --shape-4xl: 44px;
-  --shape-full: 999px;
+  /* Shape scale aligned with Miuix's softer, restrained corners. */
+  --ex-radius-card: 22px;
+  --ex-radius-card-sm: 16px;
+  --ex-radius-panel: 28px;
+  --shape-xs: var(--mx-r-xs);
+  --shape-sm: 10px;
+  --shape-md: var(--mx-r-sm);
+  --shape-lg: 12px;
+  --shape-xl: 16px;
+  --shape-2xl: var(--ex-radius-card-sm);
+  --shape-3xl: var(--ex-radius-card);
+  --shape-4xl: var(--ex-radius-panel);
+  --shape-full: var(--mx-r-pill);
 
-  /* Material 3 motion */
-  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
-  --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
-  --ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
-  --dur-short: 180ms;
-  --dur-medium: 320ms;
-  --dur-long: 560ms;
+  /* Miuix Console motion tokens */
+  --ease-standard: var(--mx-ease);
+  --ease-emphasized: var(--mx-ease);
+  --ease-spring: var(--mx-spring);
+  --dur-short: var(--mx-d2);
+  --dur-medium: var(--mx-d3);
+  --dur-long: var(--mx-d4);
 
   /* Layout */
   --page-max: 1200px;
@@ -48,98 +55,87 @@
   --section-gap: clamp(72px, 8vw, 112px);
 
   /* Theme-invariant illustration tokens */
-  --reader-screen: #fff7e8;
-  --reader-screen-ink: #3d2814;
-  --reader-screen-accent: #a94f00;
-  --reader-screen-muted: rgba(61, 40, 20, 0.66);
-  --reader-screen-rule: rgba(61, 40, 20, 0.16);
-  --reader-chip-bg: #fff8ec;
-  --reader-chip-fg: #4b2a07;
-  --reader-chip-border: rgba(75, 42, 7, 0.16);
-  --reader-chip-shadow: 0 12px 24px rgba(75, 42, 7, 0.16);
-  --calc-screen-a: #155b49;
-  --calc-screen-b: #083226;
-  --calc-fg: #e2fff2;
-  --calc-key: rgba(226, 255, 242, 0.1);
-  --calc-op-bg: #ffd166;
-  --calc-op-fg: #0b2d23;
-  --calc-eq-bg: #b9f4d9;
-  --calc-eq-fg: #0b3a2e;
-  --calc-bezel-a: #374b46;
-  --calc-bezel-b: #13211d;
   --launcher-bezel-a: #495068;
   --launcher-bezel-b: #171b28;
-  --reader-bezel-a: #5a412c;
-  --reader-bezel-b: #22170f;
+
+  /* Page semantic aliases over live Miuix tokens */
+  --ex-primary: var(--mx-primary);
+  --ex-on-primary: var(--mx-primary-on);
+  --ex-primary-hover: var(--mx-primary-hover);
+  --ex-on-surface: var(--mx-text);
+  --ex-on-surface-variant: var(--mx-text-variant);
+  --ex-outline: var(--mx-border);
+  --ex-outline-variant: var(--mx-divider);
+  --ex-surface-container-lowest: var(--mx-s2);
+  --ex-surface-container-low: var(--mx-s2);
+  --ex-surface-container: var(--mx-s2);
+  --ex-surface-container-high: var(--mx-s3);
+  --ex-surface-container-highest: var(--mx-s4);
+  --ex-inverse-card: rgba(255, 255, 255, 0.075);
+  --ex-inverse-chip: rgba(255, 255, 255, 0.085);
+  --ex-inverse-border: rgba(255, 255, 255, 0.17);
+  --ex-inverse-hover: rgba(255, 255, 255, 0.12);
+  --ex-scrim: #000000;
+  --shadow-1: var(--mx-sh1);
+  --shadow-2: var(--mx-sh2);
+  --shadow-3: var(--mx-sh3);
 }
 
 :root,
 :root[data-theme="light"] {
   color-scheme: light;
 
-  /* Material 3 color roles · light */
-  --md-primary: #2949be;
-  --md-on-primary: #ffffff;
-  --md-primary-hover: #203ea8;
-  --md-primary-container: #dce1ff;
-  --md-on-primary-container: #0a1d62;
-  --md-secondary: #5a5d72;
-  --md-on-secondary: #ffffff;
-  --md-secondary-container: #dfe1f9;
-  --md-on-secondary-container: #171a2c;
-  --md-tertiary: #8c4e00;
-  --md-on-tertiary: #ffffff;
-  --md-tertiary-container: #ffddb6;
-  --md-on-tertiary-container: #2d1600;
-  --md-surface: #faf8f4;
-  --md-on-surface: #1b1b1f;
-  --md-on-surface-variant: #464650;
-  --md-outline: #777680;
-  --md-outline-variant: #c8c5d0;
-  --md-surface-container-lowest: #ffffff;
-  --md-surface-container-low: #f5f2ec;
-  --md-surface-container: #efede7;
-  --md-surface-container-high: #eae7e1;
-  --md-surface-container-highest: #e4e1db;
-  --md-inverse-surface: #303036;
-  --md-inverse-on-surface: #f3f0f4;
-  --md-inverse-primary: #b6c4ff;
-  --md-on-inverse-primary: #08257d;
-  --md-inverse-card: rgba(255, 255, 255, 0.075);
-  --md-inverse-chip: rgba(255, 255, 255, 0.085);
-  --md-inverse-border: rgba(255, 255, 255, 0.17);
-  --md-inverse-hover: rgba(255, 255, 255, 0.12);
-  --md-scrim: #000000;
+  /* Miuix Console light tokens, tuned one step deeper for AA primary text. */
+  --mx-primary: #246bd8;
+  --mx-primary-hover: #2c75e6;
+  --mx-primary-active: #1c5fc5;
+  --mx-primary-on: #ffffff;
+  --mx-primary-glow: rgba(36, 107, 216, 0.12);
+  --mx-primary-container: #dbe9ff;
+  --mx-primary-container-on: #123b82;
+  --mx-primary-variant: #1a56b8;
+  --mx-primary-variant-on: #eaf2ff;
+  --mx-tertiary-container: #eaf2ff;
+  --mx-tertiary-container-on: #1a56b8;
+  --mx-font: var(--font-body);
+  --mx-mono: var(--font-mono);
 
-  /* State layers and elevation */
-  --state-hover: rgba(27, 27, 31, 0.07);
-  --state-pressed: rgba(27, 27, 31, 0.12);
-  --shadow-1: 0 1px 2px rgba(30, 26, 20, 0.06), 0 2px 8px rgba(30, 26, 20, 0.04);
-  --shadow-2: 0 6px 18px rgba(30, 26, 20, 0.1), 0 2px 5px rgba(30, 26, 20, 0.06);
-  --shadow-3: 0 20px 44px -16px rgba(30, 26, 20, 0.26), 0 6px 16px rgba(30, 26, 20, 0.08);
-  --header-bg: rgba(250, 248, 244, 0.84);
-  --header-border: rgba(27, 27, 31, 0.09);
+  --ex-surface: var(--mx-bg);
+  --ex-primary-container: var(--mx-tertiary-container);
+  --ex-on-primary-container: var(--mx-tertiary-container-on);
+  --ex-secondary-container: #e9eff8;
+  --ex-on-secondary-container: #1d3557;
+  --ex-tertiary: #9b5a00;
+  --ex-tertiary-container: #fff0d6;
+  --ex-on-tertiary-container: #5f3c00;
+  --ex-inverse-surface: #000000;
+  --ex-inverse-on-surface: #ffffff;
+  --ex-inverse-primary: #8cb9ff;
+  --ex-on-inverse-primary: #08245c;
+  --ex-kicker-fg: #1a56b8;
+  --header-bg: rgba(247, 247, 247, 0.78);
+  --header-border: var(--mx-divider);
 
   /* Hero watch */
-  --hero-blob: #ffd58b;
-  --hero-grid-dot: rgba(119, 118, 128, 0.4);
-  --hero-halo: rgba(41, 73, 190, 0.16);
-  --watch-bezel-a: #3c4050;
-  --watch-bezel-b: #161820;
-  --watch-bezel-c: #2a2d39;
-  --watch-screen-a: #1739a8;
-  --watch-screen-b: #2d54da;
+  --hero-blob: #ffe0a6;
+  --hero-grid-dot: rgba(0, 0, 0, 0.16);
+  --hero-halo: rgba(36, 107, 216, 0.14);
+  --watch-bezel-a: #363b47;
+  --watch-bezel-b: #13161d;
+  --watch-bezel-c: #292d38;
+  --watch-screen-a: #184da9;
+  --watch-screen-b: #246bd8;
   --watch-ink: #ffffff;
-  --watch-accent: #ffd166;
+  --watch-accent: #fbbf24;
   --watch-track: rgba(255, 255, 255, 0.2);
   --watch-pill-bg: rgba(255, 255, 255, 0.15);
   --watch-pill-border: rgba(255, 255, 255, 0.14);
-  --watch-shadow: 0 40px 64px -22px rgba(18, 28, 78, 0.55), 0 10px 22px rgba(18, 28, 78, 0.22);
+  --watch-shadow: 0 36px 60px -24px rgba(8, 36, 94, 0.5), 0 10px 22px rgba(8, 36, 94, 0.2);
 
   /* Project stages */
-  --stage-lunch-a: #dce4ff;
-  --stage-lunch-b: #f0f2ff;
-  --stage-lunch-dot: rgba(41, 73, 190, 0.17);
+  --stage-lunch-a: #e4edff;
+  --stage-lunch-b: #f4f7ff;
+  --stage-lunch-dot: rgba(36, 107, 216, 0.15);
   --lunch-browser-chrome: #f4f5f9;
   --lunch-browser-border: rgba(24, 29, 59, 0.13);
   --stage-launcher-a: #2b4480;
@@ -147,83 +143,82 @@
   --stage-launcher-c: #090d1a;
   --stage-reader-a: #ffe2bf;
   --stage-reader-b: #ffd099;
-  --reader-deco: #8c4e00;
-  --reader-ring: rgba(140, 78, 0, 0.2);
+  --reader-type-ink: #3a2108;
+  --reader-type-muted: #603d1b;
+  --reader-type-mark: rgba(140, 78, 0, 0.16);
+  --reader-type-line: rgba(96, 61, 27, 0.3);
+  --reader-type-grid: rgba(140, 78, 0, 0.18);
+  --reader-type-chip-bg: rgba(255, 247, 235, 0.84);
+  --reader-type-chip-fg: #5b340e;
+  --reader-type-chip-border: rgba(91, 52, 14, 0.18);
+  --reader-type-badge-bg: #8c4e00;
+  --reader-type-badge-fg: #fff8ed;
   --stage-teng-a: #d5f2e5;
   --stage-teng-b: #bce8d5;
-  --teng-grid: rgba(11, 59, 46, 0.11);
-  --teng-deco: rgba(11, 59, 46, 0.17);
-  --teng-card-bg: #fffef8;
-  --teng-card-fg: #173e32;
-  --teng-card-border: rgba(11, 59, 46, 0.12);
-  --teng-card-shadow: 0 20px 30px -20px rgba(11, 59, 46, 0.35);
-  --teng-axis: #4c7769;
-  --teng-grid-line: #dcebe3;
-  --teng-curve: #147a5d;
-  --teng-point: #f2b141;
+  --teng-type-ink: #0e3d2f;
+  --teng-type-muted: #2c5948;
+  --teng-type-mark: rgba(11, 59, 46, 0.15);
+  --teng-type-line: rgba(11, 59, 46, 0.24);
+  --teng-type-grid: rgba(11, 59, 46, 0.17);
+  --teng-type-accent: #9a4500;
+  --teng-type-chip-bg: rgba(250, 255, 251, 0.76);
+  --teng-type-chip-fg: #143f32;
+  --teng-type-chip-border: rgba(11, 59, 46, 0.15);
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  /* Material 3 color roles · dark */
-  --md-primary: #b6c4ff;
-  --md-on-primary: #08257d;
-  --md-primary-hover: #cad5ff;
-  --md-primary-container: #1d3faa;
-  --md-on-primary-container: #dde1ff;
-  --md-secondary: #bec5de;
-  --md-on-secondary: #283044;
-  --md-secondary-container: #3e465d;
-  --md-on-secondary-container: #dae1fa;
-  --md-tertiary: #ffb95f;
-  --md-on-tertiary: #4b2800;
-  --md-tertiary-container: #693c00;
-  --md-on-tertiary-container: #ffddb6;
-  --md-surface: #111318;
-  --md-on-surface: #e4e2e8;
-  --md-on-surface-variant: #c6c5d0;
-  --md-outline: #90909a;
-  --md-outline-variant: #44464f;
-  --md-surface-container-lowest: #0c0e13;
-  --md-surface-container-low: #191b21;
-  --md-surface-container: #1d2026;
-  --md-surface-container-high: #272a31;
-  --md-surface-container-highest: #32353c;
-  --md-inverse-surface: #e4e2e8;
-  --md-inverse-on-surface: #303036;
-  --md-inverse-primary: #2949be;
-  --md-on-inverse-primary: #ffffff;
-  --md-inverse-card: rgba(17, 19, 24, 0.06);
-  --md-inverse-chip: rgba(17, 19, 24, 0.065);
-  --md-inverse-border: rgba(17, 19, 24, 0.15);
-  --md-inverse-hover: rgba(17, 19, 24, 0.1);
-  --md-scrim: #000000;
+  /* Miuix Console dark tokens with a lighter sky-blue primary. */
+  --mx-primary: #76acff;
+  --mx-primary-hover: #90bcff;
+  --mx-primary-active: #5d97ed;
+  --mx-primary-on: #061a3d;
+  --mx-primary-glow: rgba(118, 172, 255, 0.16);
+  --mx-primary-container: #1b3459;
+  --mx-primary-container-on: #cfe0ff;
+  --mx-primary-variant: #5d97ed;
+  --mx-primary-variant-on: #dbe9ff;
+  --mx-tertiary-container: #1b3459;
+  --mx-tertiary-container-on: #cfe0ff;
+  --mx-font: var(--font-body);
+  --mx-mono: var(--font-mono);
 
-  /* State layers and elevation */
-  --state-hover: rgba(228, 226, 232, 0.08);
-  --state-pressed: rgba(228, 226, 232, 0.14);
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 8px rgba(0, 0, 0, 0.18);
-  --shadow-2: 0 8px 22px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.23);
-  --shadow-3: 0 24px 52px -16px rgba(0, 0, 0, 0.62), 0 8px 18px rgba(0, 0, 0, 0.26);
-  --header-bg: rgba(17, 19, 24, 0.84);
-  --header-border: rgba(228, 226, 232, 0.1);
+  --ex-surface: var(--mx-bg);
+  --ex-primary-container: var(--mx-tertiary-container);
+  --ex-on-primary-container: var(--mx-tertiary-container-on);
+  --ex-secondary-container: #2b3545;
+  --ex-on-secondary-container: #d5e2f7;
+  --ex-tertiary: #ffc46b;
+  --ex-tertiary-container: #4a3400;
+  --ex-on-tertiary-container: #ffdca0;
+  --ex-inverse-surface: #f2f2f2;
+  --ex-inverse-on-surface: #161616;
+  --ex-inverse-primary: #1d5dcc;
+  --ex-on-inverse-primary: #ffffff;
+  --ex-kicker-fg: var(--mx-primary);
+  --ex-inverse-card: rgba(17, 19, 24, 0.06);
+  --ex-inverse-chip: rgba(17, 19, 24, 0.065);
+  --ex-inverse-border: rgba(17, 19, 24, 0.15);
+  --ex-inverse-hover: rgba(17, 19, 24, 0.1);
+  --header-bg: rgba(0, 0, 0, 0.62);
+  --header-border: var(--mx-divider);
 
   /* Hero watch */
   --hero-blob: #5c4114;
-  --hero-grid-dot: rgba(198, 197, 208, 0.27);
-  --hero-halo: rgba(182, 196, 255, 0.16);
-  --watch-bezel-a: #454b60;
-  --watch-bezel-b: #161923;
-  --watch-bezel-c: #2c3244;
-  --watch-screen-a: #e6ebff;
-  --watch-screen-b: #b6c4ff;
-  --watch-ink: #0b1d59;
-  --watch-accent: #1d3faa;
-  --watch-track: rgba(11, 29, 89, 0.15);
+  --hero-grid-dot: rgba(255, 255, 255, 0.2);
+  --hero-halo: rgba(118, 172, 255, 0.15);
+  --watch-bezel-a: #424b60;
+  --watch-bezel-b: #11151e;
+  --watch-bezel-c: #2c3446;
+  --watch-screen-a: #eef4ff;
+  --watch-screen-b: #b6d1ff;
+  --watch-ink: #0b234f;
+  --watch-accent: #246bd8;
+  --watch-track: rgba(11, 35, 79, 0.16);
   --watch-pill-bg: rgba(8, 37, 125, 0.1);
   --watch-pill-border: rgba(8, 37, 125, 0.12);
-  --watch-shadow: 0 40px 64px -22px rgba(0, 0, 0, 0.7), 0 10px 24px rgba(0, 0, 0, 0.35);
+  --watch-shadow: 0 36px 60px -24px rgba(0, 0, 0, 0.72), 0 10px 24px rgba(0, 0, 0, 0.36);
 
   /* Project stages */
   --stage-lunch-a: #18264e;
@@ -236,20 +231,25 @@
   --stage-launcher-c: #090d1a;
   --stage-reader-a: #4d3114;
   --stage-reader-b: #2c1b09;
-  --reader-deco: #ffc37d;
-  --reader-ring: rgba(255, 195, 125, 0.2);
-  --reader-bezel-a: #7a593d;
-  --reader-bezel-b: #291b10;
+  --reader-type-ink: #fff1dc;
+  --reader-type-muted: #f3d2ab;
+  --reader-type-mark: rgba(255, 195, 125, 0.25);
+  --reader-type-line: rgba(255, 240, 220, 0.28);
+  --reader-type-grid: rgba(255, 195, 125, 0.14);
+  --reader-type-chip-bg: rgba(255, 240, 218, 0.13);
+  --reader-type-chip-fg: #ffe9cd;
+  --reader-type-chip-border: rgba(255, 232, 202, 0.25);
+  --reader-type-badge-bg: #ffc37d;
+  --reader-type-badge-fg: #3a2108;
   --stage-teng-a: #174739;
   --stage-teng-b: #0d3027;
-  --teng-grid: rgba(195, 246, 225, 0.1);
-  --teng-deco: rgba(195, 246, 225, 0.16);
-  --teng-card-bg: #123b30;
-  --teng-card-fg: #d5f2e5;
-  --teng-card-border: rgba(195, 246, 225, 0.14);
-  --teng-card-shadow: 0 20px 30px -18px rgba(0, 0, 0, 0.55);
-  --teng-axis: #8ebfae;
-  --teng-grid-line: rgba(195, 246, 225, 0.13);
-  --teng-curve: #ffd166;
-  --teng-point: #ffd166;
+  --teng-type-ink: #e4fff3;
+  --teng-type-muted: #b7dcce;
+  --teng-type-mark: rgba(195, 246, 225, 0.12);
+  --teng-type-line: rgba(195, 246, 225, 0.24);
+  --teng-type-grid: rgba(195, 246, 225, 0.14);
+  --teng-type-accent: #ffd166;
+  --teng-type-chip-bg: rgba(6, 30, 24, 0.4);
+  --teng-type-chip-fg: #e4fff3;
+  --teng-type-chip-border: rgba(195, 246, 225, 0.2);
 }

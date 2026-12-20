@@ -28,7 +28,7 @@
 }
 
 .theme-toggle:focus-visible {
-  outline: 3px solid var(--md-primary);
+  outline: 3px solid var(--ex-primary);
   outline-offset: 4px;
 }
 

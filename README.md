@@ -6,7 +6,7 @@
 
 [在线访问](https://exefuer.github.io/) · [GitHub 主页](https://github.com/exefuer)
 
-这是 exefuer 的项目入口页。页面以 Material Design 3 的 color roles、shape、typography 与 motion 为基础，把四件围绕 Wear OS 与 Web 的作品集中在一个地方，并为每件作品提供清晰的直达入口。
+这是 exefuer 的项目入口页。页面基于 [Miuix Console](https://github.com/bmbxwbh/miuix-console) 的 HyperOS 风格组件与设计令牌，结合本站自己的布局与项目展示，把四件围绕 Wear OS 与 Web 的作品集中在一个地方，并为每件作品提供清晰的直达入口。
 
 ## 从这里出发
 
@@ -19,10 +19,10 @@
 
 ## 页面特性
 
-- **Material 3 设计令牌**：`assets/css/tokens.css` 集中定义了明暗两套 color roles、surface 层级、shape scale、motion 与 elevation；按钮、开关、卡片、对话框式的对比色面板均按 MD3 的交互层级设计。
+- **Miuix 组件与设计令牌**：按需引入 Miuix Console 的 `tokens`、`button`、`card`、`tag`、`avatar` 组件样式和 `ripple` 点击反馈（位于 `assets/vendor/miuix-console/`）。明暗主题沿用 HyperOS 蓝、灰阶 surface、柔和圆角和克制阴影；本站 `assets/css/tokens.css` 只做 Miuix token 桥接、字体与对比度适配。
 - **指定的昼夜切换按钮**：以 [Xiumuzaidiao/Day-night-toggle-button](https://github.com/Xiumuzaidiao/Day-night-toggle-button) 的 4.0 版本为蓝本，保留太阳、云朵、星月、悬停跟随与切换动画，并增加原生 `button` + `role="switch"` 语义、键盘操作、初始无闪烁处理与外部同步接口。
 - **完整的主题体验**：首次访问跟随系统偏好；手动切换后写入 `localStorage`（`exefuer.theme`）；支持跨标签页同步；在支持的浏览器中使用从开关位置扩散的 View Transition 圆形揭示，其他浏览器直接降级为即时切换。
-- **真实项目预览**：Lunch 表盘工坊与腕启 WristLauncher 使用对应仓库中的真实界面截图；腕上小纸条 CE 与 TENG 计算器使用明确标注为概念插画（concept illustration）的 CSS 腕表画面，并在 `alt` / `aria-label` 中说明。
+- **真实预览与大字排版**：Lunch 表盘工坊与腕启 WristLauncher 使用对应仓库中的真实界面截图；腕上小纸条 CE 与 TENG 计算器改用与阶段配色呼应的大字号排版主视觉，突出项目名、核心短句与格式 / 算式标签，并以 `role="img"` 与 `aria-label` 描述。
 - **动态腕表**：首屏腕表的时、分、秒、日期与圆环进度会按访问者本地时间实时更新。
 - **响应式布局**：在 320–1920px 的视口中检查过布局；包含 4 列→2 列→1 列项目网格、两栏→单栏首屏、移动端精简顶栏和横向快速索引。
 - **可访问性**：语义化地标与标题层级、跳过导航链接、可见焦点样式、44px 主要控件点击区、装饰图形隐藏、减少动态效果 (`prefers-reduced-motion`) 支持。主要文字角色经过 WCAG 对比度核验，axe 自动化审计为零违规。
@@ -60,8 +60,8 @@ git push origin main
 ├── THIRD_PARTY_NOTICES.md         # 第三方许可说明
 └── assets
     ├── css
-    │   ├── tokens.css             # 字体声明 + MD3 明暗设计令牌
-    │   ├── main.css               # 布局、组件、插画、响应式与动效
+    │   ├── tokens.css             # 字体声明 + Miuix 配色桥接与页面令牌
+    │   ├── main.css               # 布局、组件、大字排版、响应式与动效
     │   └── day-night-toggle.css   # 改编自参考仓库的切换按钮样式
     ├── js
     │   ├── day-night-toggle.js    # 切换按钮组件本体（ISC）
@@ -78,13 +78,20 @@ git push origin main
     │   ├── avatar-exefuer.png          # GitHub 头像
     │   ├── icon-180.png / icon-192.png / icon-512.png
     │   └── og-cover.png                # 1200 × 630 社交分享封面
-    └── vendor/day-night-toggle
-        └── LICENSE.txt            # 参考项目的 ISC 许可原文
+    └── vendor
+        ├── day-night-toggle
+        │   └── LICENSE.txt        # 参考项目的 ISC 许可原文
+        └── miuix-console
+            ├── core/tokens.css / animations.css
+            ├── components/button.css / card.css / tag.css / avatar.css
+            ├── utils/ripple.js
+            ├── LICENSE.txt        # Apache License 2.0
+            └── NOTICE.md          # 来源版本与改动说明
 ```
 
 ## 致谢与许可
 
 - 昼夜切换按钮改编自 [Xiumuzaidiao/Day-night-toggle-button](https://github.com/Xiumuzaidiao/Day-night-toggle-button)，原作者 Xiumuzaidiao，ISC License。许可原文保留在 `assets/vendor/day-night-toggle/LICENSE.txt`，改编说明见 `THIRD_PARTY_NOTICES.md`。
+- 组件样式来自 [bmbxwbh/miuix-console](https://github.com/bmbxwbh/miuix-console)（Apache License 2.0），按需引入的原始文件及其来源版本见 `assets/vendor/miuix-console/`；该 Web 组件库基于 [compose-miuix-ui/miuix](https://github.com/compose-miuix-ui/miuix) 的 Miuix 设计语言。
 - 字体为 **Roboto Flex** 与 **Noto Sans SC**，均采用 SIL Open Font License 1.1；许可原文位于 `assets/fonts/`。
-- 设计语言参考 [Material Design 3](https://m3.material.io/)；本项目为独立实现的静态页面，不包含 Google 的官方组件代码。
 - 四个项目的名称、介绍、截图与头像来自 [exefuer 的 GitHub](https://github.com/exefuer) 对应仓库；截图仅用于项目展示，并已在页面和 README 中标注来源。

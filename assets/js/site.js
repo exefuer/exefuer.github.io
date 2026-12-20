@@ -40,7 +40,7 @@
     }
 
     if (themeColorMeta) {
-      themeColorMeta.setAttribute('content', isDark ? '#111318' : '#FAF8F4');
+      themeColorMeta.setAttribute('content', isDark ? '#161616' : '#FFFFFF');
     }
   }
 
@@ -97,6 +97,15 @@
   // ---------------------------------------------------------------------------
   // Day / night switch
   // ---------------------------------------------------------------------------
+
+  // Miuix Console ripple feedback for elements carrying [data-ripple].
+  if (typeof MxRipple !== 'undefined' && typeof MxRipple.init === 'function') {
+    try {
+      MxRipple.init();
+    } catch (error) {
+      // Ripple is an enhancement; navigation and theme switching still work.
+    }
+  }
 
   const initialTheme = root.dataset.theme === 'dark' ? 'dark' : 'light';
   syncThemeUI(initialTheme);

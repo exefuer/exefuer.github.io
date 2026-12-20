@@ -7,7 +7,7 @@
   <meta name="description" content="exefuer 的小屏工坊：Lunch 表盘工坊、腕启 WristLauncher、腕上小纸条 CE 与 TENG 计算器。面向 Wear OS 与 Web 的项目入口。">
   <meta name="author" content="exefuer">
   <meta name="color-scheme" content="light dark">
-  <meta id="theme-color-meta" name="theme-color" content="#FAF8F4">
+  <meta id="theme-color-meta" name="theme-color" content="#FFFFFF">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:site_name" content="exefuer · 小屏工坊">
@@ -27,6 +27,12 @@
   <link rel="manifest" href="site.webmanifest">
   <link rel="preload" href="assets/fonts/noto-sans-sc-subset.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/roboto-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/vendor/miuix-console/core/tokens.css">
+  <link rel="stylesheet" href="assets/vendor/miuix-console/core/animations.css">
+  <link rel="stylesheet" href="assets/vendor/miuix-console/components/button.css">
+  <link rel="stylesheet" href="assets/vendor/miuix-console/components/card.css">
+  <link rel="stylesheet" href="assets/vendor/miuix-console/components/tag.css">
+  <link rel="stylesheet" href="assets/vendor/miuix-console/components/avatar.css">
   <link rel="stylesheet" href="assets/css/tokens.css">
   <link rel="stylesheet" href="assets/css/day-night-toggle.css">
   <link rel="stylesheet" href="assets/css/main.css">
@@ -46,7 +52,7 @@
       } catch (error) {}
       root.dataset.theme = theme;
       const themeColor = document.getElementById('theme-color-meta');
-      if (themeColor) themeColor.setAttribute('content', theme === 'dark' ? '#111318' : '#FAF8F4');
+      if (themeColor) themeColor.setAttribute('content', theme === 'dark' ? '#161616' : '#FFFFFF');
     })();
   </script>
 </head>
@@ -71,9 +77,9 @@
   <header class="site-header" id="site-header">
     <div class="container site-header__inner">
       <a class="brand" href="#top" aria-label="exefuer 小屏工坊，回到顶部">
-        <img class="brand__avatar" src="assets/images/avatar-exefuer.png" width="40" height="40" alt="">
+        <img class="brand__avatar mx-avatar-img" src="assets/images/avatar-exefuer.png" width="40" height="40" alt="">
         <span class="brand__name">exefuer</span>
-        <span class="brand__tag">小屏工坊</span>
+        <span class="brand__tag mx-tag mx-tag-sm">小屏工坊</span>
       </a>
 
       <nav class="site-nav" aria-label="主导航">
@@ -82,7 +88,7 @@
       </nav>
 
       <div class="site-header__actions">
-        <a class="gh-link" href="https://github.com/exefuer" target="_blank" rel="noopener noreferrer" aria-label="访问 exefuer 的 GitHub 主页（新窗口打开）">
+        <a class="gh-link mx-btn mx-btn-secondary mx-btn-sm" data-ripple href="https://github.com/exefuer" target="_blank" rel="noopener noreferrer" aria-label="访问 exefuer 的 GitHub 主页（新窗口打开）">
           <svg class="icon" width="18" height="18" aria-hidden="true"><use href="#i-github"></use></svg>
           <span class="gh-link__text">GitHub</span>
           <svg class="icon gh-link__external" width="14" height="14" aria-hidden="true"><use href="#i-arrow-up-right"></use></svg>
@@ -124,7 +130,7 @@
   <main id="main">
     <section class="hero container" aria-labelledby="hero-title">
       <div class="hero__copy">
-        <p class="hero__kicker">
+        <p class="hero__kicker mx-tag mx-tag-primary">
           <span class="hero__pulse" aria-hidden="true"></span>
           <span>独立开发者</span>
           <span class="hero__sep" aria-hidden="true">·</span>
@@ -133,11 +139,11 @@
         <h1 class="hero__title" id="hero-title">把想法，装进<br><span class="hero__highlight">小屏幕</span><span class="hero__period">。</span></h1>
         <p class="hero__lede">你好，我是 <strong>exefuer</strong>。我喜欢把实用又有趣的<span class="nowrap">小工具</span>，做进手腕和浏览器里——让每一块<span class="nowrap">小屏幕</span>，都多一点可能。</p>
         <div class="hero__actions">
-          <a class="btn btn--filled btn--large" href="#projects">
+          <a class="btn btn--large mx-btn mx-btn-primary mx-btn-lg" data-ripple href="#projects">
             <span>浏览项目</span>
             <svg class="icon" width="20" height="20" aria-hidden="true"><use href="#i-arrow-down"></use></svg>
           </a>
-          <a class="btn btn--outlined btn--large" href="https://github.com/exefuer" target="_blank" rel="noopener noreferrer">
+          <a class="btn btn--large mx-btn mx-btn-secondary mx-btn-lg" data-ripple href="https://github.com/exefuer" target="_blank" rel="noopener noreferrer">
             <svg class="icon" width="19" height="19" aria-hidden="true"><use href="#i-github"></use></svg>
             <span>访问 GitHub</span>
             <svg class="icon" width="18" height="18" aria-hidden="true"><use href="#i-arrow-up-right"></use></svg>
@@ -197,7 +203,7 @@
         </div>
       </div>
 
-      <nav class="quick-index" aria-label="快速定位项目">
+      <nav class="quick-index mx-card" aria-label="快速定位项目">
         <span class="quick-index__label">
           <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#i-arrow-down"></use></svg>
           快速直达
@@ -227,9 +233,9 @@
       </header>
 
       <div class="projects-grid">
-        <article class="project project--lunch" id="project-lunch" aria-labelledby="project-lunch-title" data-reveal>
+        <article class="project project--lunch mx-card" id="project-lunch" aria-labelledby="project-lunch-title" data-reveal>
           <div class="project__visual project__visual--lunch">
-            <span class="project__number" aria-hidden="true">01</span>
+            <span class="project__number mx-tag mx-tag-sm" aria-hidden="true">01</span>
             <div class="browser-shot">
               <div class="browser-shot__bar" aria-hidden="true">
                 <span class="browser-shot__dots"><i></i><i></i><i></i></span>
@@ -254,18 +260,18 @@
               <p class="project__repo">exefuer / Lunch-WatchFace-Maker</p>
             </div>
             <p class="project__desc">在浏览器里像搭积木一样设计 Lunch 表盘：拖拽控件、调整属性，再导出 PNG 或可直接编译的 Android 工程。</p>
-            <ul class="project__tags" aria-label="项目亮点">
-              <li>拖拽编辑</li>
-              <li>导出工程</li>
-              <li>离线可用</li>
+            <ul class="project__tags mx-tag-group" aria-label="项目亮点">
+              <li class="mx-tag">拖拽编辑</li>
+              <li class="mx-tag">导出工程</li>
+              <li class="mx-tag">离线可用</li>
             </ul>
             <div class="project__actions">
-              <a class="btn btn--filled btn--small" href="https://exefuer.github.io/Lunch-WatchFace-Maker/" target="_blank" rel="noopener noreferrer">
+              <a class="btn btn--small mx-btn mx-btn-primary mx-btn-sm" data-ripple href="https://exefuer.github.io/Lunch-WatchFace-Maker/" target="_blank" rel="noopener noreferrer">
                 <span>在线体验</span>
                 <svg class="icon" width="17" height="17" aria-hidden="true"><use href="#i-arrow-up-right"></use></svg>
                 <span class="sr-only">：Lunch 表盘工坊（新窗口打开）</span>
               </a>
-              <a class="btn btn--outlined btn--small" href="https://github.com/exefuer/Lunch-WatchFace-Maker" target="_blank" rel="noopener noreferrer">
+              <a class="btn btn--small mx-btn mx-btn-secondary mx-btn-sm" data-ripple href="https://github.com/exefuer/Lunch-WatchFace-Maker" target="_blank" rel="noopener noreferrer">
                 <svg class="icon" width="17" height="17" aria-hidden="true"><use href="#i-github"></use></svg>
                 <span>GitHub</span>
                 <span class="sr-only">：Lunch 表盘工坊源码（新窗口打开）</span>
@@ -274,9 +280,9 @@
           </div>
         </article>
 
-        <article class="project project--launcher" id="project-launcher" aria-labelledby="project-launcher-title" data-reveal>
+        <article class="project project--launcher mx-card" id="project-launcher" aria-labelledby="project-launcher-title" data-reveal>
           <div class="project__visual project__visual--launcher">
-            <span class="project__number" aria-hidden="true">02</span>
+            <span class="project__number mx-tag mx-tag-sm" aria-hidden="true">02</span>
             <div class="launcher-stage" role="img" aria-label="腕启 WristLauncher 的界面预览：一张是应用图标蜂窝列表，另一张是第三方小组件卡片。">
               <span class="launcher-orbit launcher-orbit--one" aria-hidden="true"></span>
               <span class="launcher-orbit launcher-orbit--two" aria-hidden="true"></span>
@@ -305,18 +311,18 @@
               <p class="project__repo">exefuer / WristLauncher</p>
             </div>
             <p class="project__desc">把表盘、应用列表、控制中心与第三方小组件，收进同一块圆屏。面向小米手表 5 等 Wear OS 设备，让手腕操作更顺手。</p>
-            <ul class="project__tags" aria-label="项目亮点">
-              <li>表盘</li>
-              <li>应用列表</li>
-              <li>小组件</li>
+            <ul class="project__tags mx-tag-group" aria-label="项目亮点">
+              <li class="mx-tag">表盘</li>
+              <li class="mx-tag">应用列表</li>
+              <li class="mx-tag">小组件</li>
             </ul>
             <div class="project__actions">
-              <a class="btn btn--filled btn--small" href="https://github.com/exefuer/WristLauncher" target="_blank" rel="noopener noreferrer">
+              <a class="btn btn--small mx-btn mx-btn-primary mx-btn-sm" data-ripple href="https://github.com/exefuer/WristLauncher" target="_blank" rel="noopener noreferrer">
                 <span>查看项目</span>
                 <svg class="icon" width="17" height="17" aria-hidden="true"><use href="#i-arrow-up-right"></use></svg>
                 <span class="sr-only">：腕启 WristLauncher（新窗口打开）</span>
               </a>
-              <a class="btn btn--outlined btn--small" href="https://github.com/exefuer/WristLauncher/releases/tag/2.0" target="_blank" rel="noopener noreferrer">
+              <a class="btn btn--small mx-btn mx-btn-secondary mx-btn-sm" data-ripple href="https://github.com/exefuer/WristLauncher/releases/tag/2.0" target="_blank" rel="noopener noreferrer">
                 <svg class="icon" width="17" height="17" aria-hidden="true"><use href="#i-download"></use></svg>
                 <span>下载 v2.0</span>
                 <span class="sr-only">：腕启 WristLauncher（新窗口打开）</span>
@@ -325,26 +331,15 @@
           </div>
         </article>
 
-        <article class="project project--reader" id="project-reader" aria-labelledby="project-reader-title" data-reveal>
-          <div class="project__visual project__visual--reader" role="img" aria-label="腕上小纸条 CE 的概念插画：圆形手表的纸感屏幕上显示书名、正文线条和阅读进度，四周有 EPUB 与 TXT 标签。">
-            <span class="project__number" aria-hidden="true">03</span>
-            <span class="reader-deco reader-deco--ring" aria-hidden="true"></span>
-            <span class="reader-deco reader-deco--quote" aria-hidden="true">“</span>
-            <div class="mini-watch mini-watch--reader" aria-hidden="true">
-              <span class="mini-watch__crown"></span>
-              <div class="mini-watch__screen reader-ui">
-                <div class="reader-ui__status"><span>21:08</span><span class="reader-ui__status-icon"><i></i><i></i><i></i></span></div>
-                <div class="reader-ui__content">
-                  <span class="reader-ui__kicker">正在阅读</span>
-                  <strong class="reader-ui__title">腕上小纸条</strong>
-                  <p class="reader-ui__line">把一整本书，装进手腕里。</p>
-                  <div class="reader-ui__rule" aria-hidden="true"><i></i><i></i><i></i><i class="short"></i></div>
-                </div>
-                <div class="reader-ui__footer"><span class="reader-ui__progress"><i></i></span><span>42%</span></div>
-              </div>
+        <article class="project project--reader mx-card" id="project-reader" aria-labelledby="project-reader-title" data-reveal>
+          <div class="project__visual project__visual--reader" role="img" aria-label="腕上小纸条 CE 的大字视觉：巨大的“腕上小纸条”标题，旁边写着“把一整本书，装进手腕里。”，并有 CE 徽标与 TXT / EPUB 标签。">
+            <span class="project__number mx-tag mx-tag-sm" aria-hidden="true">03</span>
+            <span class="type-chip type-chip--reader mx-tag mx-tag-sm" aria-hidden="true">TXT / EPUB</span>
+            <span class="type-reader__quote" aria-hidden="true">“</span>
+            <div class="type-reader" aria-hidden="true">
+              <p class="type-reader__title">腕上<br>小纸条<span class="type-reader__edition">CE</span></p>
+              <p class="type-reader__note">把一整本书，<br>装进手腕里。</p>
             </div>
-            <span class="reader-tag reader-tag--epub" aria-hidden="true">EPUB</span>
-            <span class="reader-tag reader-tag--txt" aria-hidden="true">TXT</span>
           </div>
           <div class="project__body">
             <div class="project__meta">
@@ -362,18 +357,18 @@
               <p class="project__repo">exefuer / WristBookReader-CE</p>
             </div>
             <p class="project__desc">一款为小屏而生的本地电子书阅读器。支持 TXT 与 EPUB、章节识别、书架管理，以及精确到段落的阅读进度恢复。</p>
-            <ul class="project__tags" aria-label="项目亮点">
-              <li>TXT / EPUB</li>
-              <li>书架管理</li>
-              <li>本地阅读</li>
+            <ul class="project__tags mx-tag-group" aria-label="项目亮点">
+              <li class="mx-tag">TXT / EPUB</li>
+              <li class="mx-tag">书架管理</li>
+              <li class="mx-tag">本地阅读</li>
             </ul>
             <div class="project__actions">
-              <a class="btn btn--filled btn--small" href="https://github.com/exefuer/WristBookReader-CE" target="_blank" rel="noopener noreferrer">
+              <a class="btn btn--small mx-btn mx-btn-primary mx-btn-sm" data-ripple href="https://github.com/exefuer/WristBookReader-CE" target="_blank" rel="noopener noreferrer">
                 <span>查看项目</span>
                 <svg class="icon" width="17" height="17" aria-hidden="true"><use href="#i-arrow-up-right"></use></svg>
                 <span class="sr-only">：腕上小纸条 CE（WristBookReader-CE，新窗口打开）</span>
               </a>
-              <a class="btn btn--outlined btn--small" href="https://github.com/exefuer/WristBookReader-CE/releases/tag/KitKat" target="_blank" rel="noopener noreferrer">
+              <a class="btn btn--small mx-btn mx-btn-secondary mx-btn-sm" data-ripple href="https://github.com/exefuer/WristBookReader-CE/releases/tag/KitKat" target="_blank" rel="noopener noreferrer">
                 <svg class="icon" width="17" height="17" aria-hidden="true"><use href="#i-download"></use></svg>
                 <span>下载 APK</span>
                 <span class="sr-only">：腕上小纸条 CE（KitKat 版本，新窗口打开）</span>
@@ -382,39 +377,14 @@
           </div>
         </article>
 
-        <article class="project project--teng" id="project-teng" aria-labelledby="project-teng-title" data-reveal>
-          <div class="project__visual project__visual--teng" role="img" aria-label="TENG 计算器的概念插画：圆形手表显示一道科学计算题和按键，旁边是一张函数图像卡片与数学符号。">
-            <span class="project__number" aria-hidden="true">04</span>
-            <span class="teng-formula teng-formula--pi" aria-hidden="true">π</span>
-            <span class="teng-formula teng-formula--sum" aria-hidden="true">∑</span>
-            <span class="teng-formula teng-formula--sqrt" aria-hidden="true">√x</span>
-
-            <div class="mini-watch mini-watch--calc" aria-hidden="true">
-              <span class="mini-watch__crown"></span>
-              <div class="mini-watch__screen calc-ui">
-                <div class="calc-ui__display">
-                  <span class="calc-ui__expr">2 + 3 × 4</span>
-                  <span class="calc-ui__result">14</span>
-                </div>
-                <div class="calc-ui__grid">
-                  <span>7</span><span>8</span><span>9</span><span class="is-op">÷</span>
-                  <span>4</span><span>5</span><span>6</span><span class="is-op">×</span>
-                  <span>1</span><span>2</span><span>3</span><span class="is-op">−</span>
-                  <span>0</span><span>.</span><span class="is-eq">=</span><span class="is-op">+</span>
-                </div>
-              </div>
-            </div>
-
-            <div class="teng-chart" aria-hidden="true">
-              <div class="teng-chart__head"><span>f(x)</span><span>函数绘图</span></div>
-              <svg viewBox="0 0 180 100" preserveAspectRatio="none" aria-hidden="true">
-                <g class="teng-chart__grid">
-                  <path d="M0 20H180M0 50H180M0 80H180M30 0V100M70 0V100M110 0V100M150 0V100"/>
-                </g>
-                <path class="teng-chart__axis" d="M10 82H174M24 8V94"/>
-                <path class="teng-chart__curve" d="M16 78C36 92 52 72 68 48S100 10 118 29S146 72 170 30"/>
-                <circle class="teng-chart__point" cx="118" cy="29" r="3.6"/>
-              </svg>
+        <article class="project project--teng mx-card" id="project-teng" aria-labelledby="project-teng-title" data-reveal>
+          <div class="project__visual project__visual--teng" role="img" aria-label="TENG 计算器的大字视觉：巨大的 TENG 计算器标题，旁边是 π 符号与“把理科工具箱，装进手腕里。”，并有一道“2 + 3 × 4 = 14”的算式标签。">
+            <span class="project__number mx-tag mx-tag-sm" aria-hidden="true">04</span>
+            <span class="type-chip type-chip--teng mx-tag mx-tag-sm" aria-hidden="true">2 + 3 × 4 = 14</span>
+            <span class="type-teng__symbol" aria-hidden="true">π</span>
+            <div class="type-teng" aria-hidden="true">
+              <p class="type-teng__title"><span class="type-teng__latin">TENG<span class="type-teng__dot">.</span></span><span class="type-teng__cn">计算器</span></p>
+              <p class="type-teng__note">把理科工具箱，<br>装进手腕里。</p>
             </div>
           </div>
           <div class="project__body">
@@ -433,13 +403,13 @@
               <p class="project__repo">exefuer / TENG-Calculator</p>
             </div>
             <p class="project__desc">从基础与科学计算，到函数绘图、方程求解和化学工具——把一整套理科工具箱，装进 Wear OS 手表的圆屏里。</p>
-            <ul class="project__tags" aria-label="项目亮点">
-              <li>科学计算</li>
-              <li>函数绘图</li>
-              <li>方程求解</li>
+            <ul class="project__tags mx-tag-group" aria-label="项目亮点">
+              <li class="mx-tag">科学计算</li>
+              <li class="mx-tag">函数绘图</li>
+              <li class="mx-tag">方程求解</li>
             </ul>
             <div class="project__actions">
-              <a class="btn btn--filled btn--small" href="https://github.com/exefuer/TENG-Calculator" target="_blank" rel="noopener noreferrer">
+              <a class="btn btn--small mx-btn mx-btn-primary mx-btn-sm" data-ripple href="https://github.com/exefuer/TENG-Calculator" target="_blank" rel="noopener noreferrer">
                 <span>查看项目</span>
                 <svg class="icon" width="17" height="17" aria-hidden="true"><use href="#i-arrow-up-right"></use></svg>
                 <span class="sr-only">：TENG 计算器（新窗口打开）</span>
@@ -466,9 +436,9 @@
           </ul>
         </div>
 
-        <aside class="about-card" aria-label="GitHub 主页入口">
+        <aside class="about-card mx-card" aria-label="GitHub 主页入口">
           <div class="about-card__profile">
-            <span class="about-card__avatar"><img src="assets/images/avatar-exefuer.png" width="60" height="60" alt="exefuer 的 GitHub 头像：蓝色几何像素图案" loading="lazy" decoding="async"></span>
+            <span class="about-card__avatar"><img class="mx-avatar-img" src="assets/images/avatar-exefuer.png" width="60" height="60" alt="exefuer 的 GitHub 头像：蓝色几何像素图案" loading="lazy" decoding="async"></span>
             <div class="about-card__identity">
               <h3 class="about-card__name">exefuer</h3>
               <p class="about-card__handle">@exefuer · GitHub</p>
@@ -476,7 +446,7 @@
             <svg class="icon about-card__mark" width="25" height="25" aria-hidden="true"><use href="#i-github"></use></svg>
           </div>
           <p class="about-card__blurb">四个作品入口，一个 GitHub 主页。更多源码、版本与更新，都从这里出发。</p>
-          <a class="about-card__cta" href="https://github.com/exefuer" target="_blank" rel="noopener noreferrer">
+          <a class="about-card__cta mx-btn mx-btn-primary mx-btn-lg" data-ripple href="https://github.com/exefuer" target="_blank" rel="noopener noreferrer">
             <span>访问 GitHub 主页</span>
             <svg class="icon" width="20" height="20" aria-hidden="true"><use href="#i-arrow-up-right"></use></svg>
           </a>
@@ -489,7 +459,7 @@
   <footer class="site-footer">
     <div class="container footer__inner">
       <div class="footer__brand">
-        <img src="assets/images/avatar-exefuer.png" width="28" height="28" alt="" loading="lazy" decoding="async">
+        <img class="mx-avatar-img" src="assets/images/avatar-exefuer.png" width="28" height="28" alt="" loading="lazy" decoding="async">
         <span>© <span id="footer-year">2026</span> exefuer</span>
       </div>
       <nav class="footer__nav" aria-label="页脚导航">
@@ -499,12 +469,13 @@
         <a href="#top">回到顶部 ↑</a>
       </nav>
       <p class="footer__credit">
-        以 <a href="https://m3.material.io/" target="_blank" rel="noopener noreferrer">Material Design 3</a> 设计令牌构建。昼夜切换按钮改编自
+        组件样式来自 <a href="https://github.com/bmbxwbh/miuix-console" target="_blank" rel="noopener noreferrer">Miuix Console</a>（Apache License 2.0）。昼夜切换按钮改编自
         <a href="https://github.com/Xiumuzaidiao/Day-night-toggle-button" target="_blank" rel="noopener noreferrer">Xiumuzaidiao/Day-night-toggle-button</a>（ISC License）；字体 Roboto Flex 与 Noto Sans SC 采用 SIL Open Font License。
       </p>
     </div>
   </footer>
 
+  <script src="assets/vendor/miuix-console/utils/ripple.js" defer></script>
   <script src="assets/js/day-night-toggle.js" defer></script>
   <script src="assets/js/site.js" defer></script>
 </body>
